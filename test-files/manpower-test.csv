@@ -1,0 +1,151 @@
+Employee ID,Department,Job Role,Gender,Age,Monthly Income,Years At Company,Over Time,Job Satisfaction,Attrition
+E1000,Human Resources,Human Resources,Male,55,66000,4,Yes,1,No
+E1001,Finance,Finance Manager,Male,56,28000,4,No,4,No
+E1002,Human Resources,Manager,Female,55,151000,9,No,4,No
+E1003,Human Resources,Human Resources,Female,27,190000,5,Yes,4,No
+E1004,Research & Development,Research Scientist,Male,44,32000,14,Yes,1,No
+E1005,Sales,Manager,Male,34,63000,7,No,4,No
+E1006,Research & Development,Research Director,Female,53,213000,11,No,4,No
+E1007,Human Resources,Human Resources,Male,29,84000,10,No,4,No
+E1008,Human Resources,Human Resources,Male,25,198000,18,No,3,No
+E1009,Finance,Accountant,Female,49,131000,13,No,2,No
+E1010,Research & Development,Research Director,Male,55,92000,14,Yes,4,No
+E1011,Human Resources,Manager,Male,29,195000,11,No,4,No
+E1012,Finance,Accountant,Male,32,146000,13,No,1,Yes
+E1013,Research & Development,Research Scientist,Male,39,190000,19,No,1,No
+E1014,Sales,Manager,Male,34,82000,3,Yes,2,No
+E1015,Sales,Manager,Female,28,94000,8,No,3,No
+E1016,Research & Development,Research Director,Male,28,102000,0,Yes,2,No
+E1017,Finance,Accountant,Male,45,155000,12,No,1,No
+E1018,Research & Development,Research Director,Female,24,77000,13,No,2,No
+E1019,Human Resources,Human Resources,Male,38,199000,19,No,1,No
+E1020,Human Resources,Manager,Male,52,85000,11,No,3,No
+E1021,Sales,Manager,Male,45,160000,18,No,3,Yes
+E1022,Research & Development,Research Director,Female,41,194000,6,Yes,1,No
+E1023,Research & Development,Research Scientist,Male,24,37000,16,No,3,No
+E1024,Research & Development,Research Scientist,Male,27,77000,0,Yes,2,Yes
+E1025,Research & Development,Research Scientist,Female,44,31000,13,Yes,3,No
+E1026,Human Resources,Manager,Male,21,86000,7,No,3,No
+E1027,Research & Development,Laboratory Technician,Male,29,29000,16,Yes,3,Yes
+E1028,Research & Development,Laboratory Technician,Male,33,40000,1,No,2,No
+E1029,Research & Development,Research Scientist,Female,30,53000,4,Yes,3,No
+E1030,Sales,Sales Representative,Male,55,123000,3,Yes,2,Yes
+E1031,Sales,Sales Representative,Male,55,177000,1,Yes,1,No
+E1032,Finance,Finance Manager,Male,42,66000,16,No,1,No
+E1033,Research & Development,Research Director,Female,50,220000,3,Yes,3,Yes
+E1034,Research & Development,Laboratory Technician,Female,31,214000,6,No,3,No
+E1035,Human Resources,Human Resources,Male,23,217000,8,No,2,No
+E1036,Finance,Finance Manager,Male,33,156000,13,No,2,Yes
+E1037,Human Resources,Human Resources,Male,42,147000,19,No,3,No
+E1038,Human Resources,Manager,Female,36,143000,11,Yes,2,No
+E1039,Finance,Finance Manager,Female,34,213000,9,No,2,No
+E1040,Finance,Finance Manager,Male,24,202000,12,No,4,No
+E1041,Human Resources,Human Resources,Male,57,72000,7,Yes,3,No
+E1042,Human Resources,Manager,Female,50,214000,19,No,4,No
+E1043,Human Resources,Human Resources,Male,53,177000,11,No,2,No
+E1044,Finance,Finance Manager,Female,42,182000,15,No,1,No
+E1045,Research & Development,Research Director,Male,52,120000,8,No,1,No
+E1046,Human Resources,Manager,Male,55,114000,0,No,2,No
+E1047,Human Resources,Manager,Female,40,119000,14,No,2,No
+E1048,Sales,Manager,Male,22,39000,5,No,2,No
+E1049,Human Resources,Human Resources,Male,46,125000,15,Yes,1,No
+E1050,Sales,Sales Representative,Male,57,175000,17,No,2,No
+E1051,Human Resources,Manager,Male,39,29000,18,No,4,No
+E1052,Human Resources,Human Resources,Male,35,151000,4,Yes,4,No
+E1053,Finance,Finance Manager,Male,36,26000,4,No,4,No
+E1054,Finance,Accountant,Male,49,96000,13,No,1,No
+E1055,Finance,Accountant,Male,26,98000,0,No,4,Yes
+E1056,Sales,Sales Executive,Male,27,197000,12,No,3,No
+E1057,Research & Development,Laboratory Technician,Male,27,94000,1,No,2,No
+E1058,Sales,Sales Representative,Female,25,194000,11,Yes,3,No
+E1059,Finance,Accountant,Female,43,176000,4,No,2,No
+E1060,Sales,Manager,Male,38,151000,17,Yes,3,Yes
+E1061,Sales,Sales Executive,Male,39,111000,9,No,2,No
+E1062,Research & Development,Research Director,Male,32,144000,8,No,4,No
+E1063,Sales,Sales Executive,Female,26,77000,20,No,2,No
+E1064,Sales,Sales Executive,Male,24,154000,6,Yes,1,No
+E1065,Sales,Sales Representative,Female,25,213000,20,No,1,No
+E1066,Human Resources,Manager,Female,54,192000,2,No,4,No
+E1067,Finance,Accountant,Male,53,205000,14,No,2,No
+E1068,Research & Development,Research Director,Male,39,147000,20,No,3,No
+E1069,Sales,Sales Executive,Female,21,48000,12,Yes,2,No
+E1070,Sales,Sales Representative,Male,46,65000,18,Yes,4,Yes
+E1071,Finance,Finance Manager,Male,35,82000,11,Yes,4,Yes
+E1072,Research & Development,Research Scientist,Female,30,209000,14,No,1,No
+E1073,Human Resources,Human Resources,Male,34,39000,14,No,2,No
+E1074,Sales,Manager,Male,40,101000,13,No,2,No
+E1075,Research & Development,Research Director,Male,31,59000,8,No,3,No
+E1076,Human Resources,Manager,Female,26,69000,1,Yes,2,No
+E1077,Research & Development,Research Scientist,Female,53,148000,7,Yes,4,No
+E1078,Sales,Sales Executive,Male,39,114000,18,No,3,No
+E1079,Sales,Sales Representative,Female,51,141000,15,No,1,No
+E1080,Finance,Accountant,Male,41,175000,13,Yes,3,No
+E1081,Sales,Sales Representative,Male,25,203000,9,No,3,No
+E1082,Human Resources,Human Resources,Male,43,199000,1,No,1,No
+E1083,Finance,Finance Manager,Male,27,142000,7,No,3,No
+E1084,Human Resources,Human Resources,Male,42,155000,4,No,3,No
+E1085,Sales,Manager,Male,40,36000,2,Yes,1,Yes
+E1086,Human Resources,Manager,Female,44,96000,7,No,2,No
+E1087,Sales,Sales Representative,Male,22,101000,9,No,1,No
+E1088,Research & Development,Research Scientist,Male,38,96000,10,No,4,Yes
+E1089,Human Resources,Human Resources,Female,36,66000,15,No,1,No
+E1090,Human Resources,Human Resources,Male,40,39000,19,No,4,No
+E1091,Human Resources,Manager,Male,27,163000,13,No,2,No
+E1092,Sales,Sales Representative,Male,46,174000,2,No,1,No
+E1093,Sales,Sales Representative,Male,51,79000,11,Yes,2,No
+E1094,Finance,Finance Manager,Female,23,184000,19,Yes,1,No
+E1095,Human Resources,Human Resources,Female,52,145000,10,No,3,No
+E1096,Research & Development,Research Scientist,Male,49,43000,4,Yes,3,No
+E1097,Finance,Accountant,Female,51,82000,5,No,1,No
+E1098,Sales,Manager,Male,24,90000,4,Yes,4,Yes
+E1099,Sales,Sales Executive,Male,46,45000,1,No,4,No
+E1100,Human Resources,Human Resources,Female,50,89000,17,No,3,No
+E1101,Finance,Accountant,Female,29,88000,9,Yes,3,No
+E1102,Sales,Sales Representative,Female,55,139000,3,Yes,1,Yes
+E1103,Research & Development,Research Director,Male,40,41000,5,No,4,No
+E1104,Sales,Sales Representative,Female,44,169000,6,No,3,No
+E1105,Sales,Sales Representative,Female,43,69000,17,Yes,1,Yes
+E1106,Finance,Accountant,Female,36,199000,7,No,4,No
+E1107,Finance,Finance Manager,Male,38,167000,2,No,3,No
+E1108,Sales,Sales Executive,Female,58,191000,10,No,4,No
+E1109,Finance,Finance Manager,Female,31,180000,4,Yes,1,Yes
+E1110,Human Resources,Manager,Male,32,58000,2,No,2,No
+E1111,Finance,Finance Manager,Male,21,77000,6,Yes,2,No
+E1112,Human Resources,Human Resources,Male,45,37000,1,Yes,4,No
+E1113,Human Resources,Manager,Female,26,219000,2,No,3,No
+E1114,Research & Development,Laboratory Technician,Male,35,174000,1,No,4,No
+E1115,Human Resources,Human Resources,Female,21,148000,16,No,2,No
+E1116,Research & Development,Research Director,Male,53,117000,7,No,2,No
+E1117,Sales,Sales Representative,Male,36,95000,3,No,2,No
+E1118,Sales,Sales Executive,Female,37,106000,10,Yes,4,Yes
+E1119,Research & Development,Laboratory Technician,Male,55,141000,11,Yes,2,No
+E1120,Human Resources,Manager,Male,22,175000,12,No,3,No
+E1121,Human Resources,Human Resources,Female,41,182000,19,No,4,No
+E1122,Finance,Finance Manager,Male,49,137000,9,No,1,No
+E1123,Finance,Accountant,Female,40,84000,11,No,3,Yes
+E1124,Sales,Sales Executive,Male,21,85000,15,Yes,4,No
+E1125,Human Resources,Manager,Female,22,85000,13,Yes,2,Yes
+E1126,Human Resources,Manager,Female,50,214000,17,No,2,No
+E1127,Human Resources,Manager,Female,24,89000,13,No,4,No
+E1128,Sales,Sales Executive,Male,47,149000,10,No,3,No
+E1129,Finance,Accountant,Male,50,100000,16,Yes,3,No
+E1130,Sales,Manager,Male,55,54000,1,No,1,No
+E1131,Research & Development,Research Director,Male,50,145000,17,No,3,No
+E1132,Research & Development,Research Scientist,Male,57,37000,2,No,3,Yes
+E1133,Finance,Accountant,Female,24,53000,0,No,4,No
+E1134,Human Resources,Manager,Male,25,128000,11,Yes,4,No
+E1135,Human Resources,Manager,Male,35,27000,13,Yes,4,Yes
+E1136,Finance,Accountant,Male,46,47000,13,Yes,2,No
+E1137,Human Resources,Manager,Male,56,104000,14,No,2,No
+E1138,Human Resources,Human Resources,Female,53,208000,3,No,1,No
+E1139,Human Resources,Human Resources,Female,25,73000,4,Yes,3,No
+E1140,Sales,Manager,Female,48,213000,5,No,3,No
+E1141,Sales,Sales Representative,Male,43,77000,9,No,3,Yes
+E1142,Research & Development,Research Director,Male,54,207000,18,No,3,No
+E1143,Research & Development,Research Director,Male,57,116000,2,No,3,Yes
+E1144,Finance,Finance Manager,Male,27,47000,0,Yes,4,No
+E1145,Research & Development,Research Director,Male,55,203000,7,No,4,Yes
+E1146,Sales,Manager,Female,31,68000,14,No,4,No
+E1147,Research & Development,Laboratory Technician,Male,46,176000,18,No,4,No
+E1148,Sales,Sales Representative,Male,53,220000,4,Yes,1,Yes
+E1149,Human Resources,Manager,Female,54,164000,7,Yes,4,No

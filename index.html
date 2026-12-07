@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Vantage: an interactive business insights sandbox for sales, manpower and attendance data." />
     <title>Vantage · Business Insights Sandbox</title>
+    <!-- Aditya: start the sample-data downloads with the page instead of after the JS bundle runs (store.jsx fetches these same URLs) -->
+    <link rel="preload" as="fetch" crossorigin href="%BASE_URL%data/sales.json" />
+    <link rel="preload" as="fetch" crossorigin href="%BASE_URL%data/employees.json" />
+    <link rel="preload" as="fetch" crossorigin href="%BASE_URL%data/absences.json" />
+    <link rel="preload" as="fetch" crossorigin href="%BASE_URL%data/attendance.json" />
+    <link rel="preload" as="fetch" crossorigin href="%BASE_URL%data/sources.json" />
   </head>
   <body>
     <div id="root"></div>

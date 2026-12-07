@@ -66,7 +66,8 @@ export function ChartView({ type, data, colors, format, labels = true, grid = tr
     return (
       <ResponsiveContainer width="100%" height={height}>
         <C data={data} margin={{ top: 22, right: 16, left: 0 }}>
-          {gridEl}{axisX}{axisY}
+          {/* Aditya: when value labels show, inset the end points so their centred labels aren't clipped at the right edge or drawn over the Y axis */}
+          {gridEl}{lbl && data.length <= 8 ? <XAxis tick={TICK} axisLine={LINE} dataKey="name" tickLine={false} interval="preserveStartEnd" minTickGap={8} padding={{ left: 28, right: 28 }} /> : axisX}{axisY}
           <Tooltip content={<Tip format={format} />} />
           {refY != null && <ReferenceLine y={refY} stroke="#9a94a8" strokeDasharray="5 5" />}
           {type === 'line'
@@ -81,7 +82,11 @@ export function ChartView({ type, data, colors, format, labels = true, grid = tr
       <BarChart data={data} margin={{ top: 22, right: 8, left: 0 }}>
         {gridEl}{axisX}{axisY}{tip}
         <Bar dataKey="value" fill={colors[0]} radius={[8, 8, 2, 2]} maxBarSize={56}>
-          {lbl && <LabelList fill="currentColor" dataKey="value" position="top" formatter={format} />}
+          {/* Aditya: labels wider than their bar (narrow phones) switch to the short axis form so neighbours don't overlap */}
+          {lbl && <LabelList dataKey="value" content={({ x, y, width, value }) => {
+            const s = format(value)
+            return <text x={x + width / 2} y={y - 6} textAnchor="middle" className="recharts-text recharts-label">{s.length * 7 > width + 8 && Math.abs(value) >= 1e3 ? short(value) : s}</text>
+          }} />}
         </Bar>
       </BarChart>
     </ResponsiveContainer>

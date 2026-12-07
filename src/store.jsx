@@ -50,6 +50,15 @@ export function DataProvider({ children }) {
     await set('vantage:overrides', overrides).catch(() => {})
   }, [imports.overrides])
 
+  // Aditya: set or clear several datasets in one update (loading a saved view); replaceDataset twice in a row would
+  // let the second call overwrite the first from its stale copy of the overrides.
+  const setOverrides = useCallback(async (patch) => {
+    const overrides = { ...imports.overrides }
+    for (const [n, o] of Object.entries(patch)) if (o) overrides[n] = o; else delete overrides[n]
+    setImports((s) => ({ ...s, overrides }))
+    await set('vantage:overrides', overrides).catch(() => {})
+  }, [imports.overrides])
+
   const setCustom = useCallback(async (custom) => {
     setImports((s) => ({ ...s, custom }))
     await (custom ? set('vantage:custom', custom) : del('vantage:custom')).catch(() => {})
@@ -69,8 +78,8 @@ export function DataProvider({ children }) {
       data[n] = o ? o.rows : base[n]
       if (o) sources[n] = { name: o.fileName, kind: 'imported', note: 'Your file. It stays in this browser.' }
     }
-    return { ...data, sources, samples: base, custom: imports.custom, hasImports: !!imports.custom || Object.keys(imports.overrides).length > 0, replaceDataset, setCustom, restoreSamples }
-  }, [base, imports, replaceDataset, setCustom, restoreSamples])
+    return { ...data, sources, samples: base, custom: imports.custom, hasImports: !!imports.custom || Object.keys(imports.overrides).length > 0, replaceDataset, setOverrides, setCustom, restoreSamples } // Aditya: setOverrides exposed for saved views
+  }, [base, imports, replaceDataset, setOverrides, setCustom, restoreSamples])
 
   return <DataCtx.Provider value={{ data: value, error }}>{children}</DataCtx.Provider>
 }

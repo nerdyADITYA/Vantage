@@ -4,6 +4,7 @@ import { aggregate, monthOf, sum } from '../lib/aggregate.js'
 import { dec, num, pct } from '../lib/format.js'
 import { CountUp } from '../lib/motion.jsx'
 import Tile, { BarList } from '../components/Tile.jsx'
+import Bento from '../components/Layout.jsx'
 import ChartTile, { ChartView } from '../components/Chart.jsx'
 import Filter, { uniq } from '../components/Filters.jsx'
 import { Rings } from '../components/Icons.jsx'
@@ -73,9 +74,10 @@ export default function Attendance({ data }) {
         </div>
       </div>
 
-      <div className="bento">
+      {/* Aditya: Bento adds drag/resize/hide layout editing and saved views for this tab */}
+      <Bento tab="attendance" datasets={['attendance', 'absences']}>
         {/* Aditya: one row tall (was r2) so the hero no longer stretches into empty space */}
-        <Tile title={`Present on ${k.day ?? '–'}`} tone="hero" className="c2" rows={k.status.map((s) => ({ Status: s.name, People: s.value }))}>
+        <Tile key="present" title={`Present on ${k.day ?? '–'}`} tone="hero" className="c2" rows={k.status.map((s) => ({ Status: s.name, People: s.value }))}>
           <Rings />
           <div className="huge"><CountUp value={k.total ? (k.status[0].value + k.status[1].value) / k.total * 100 : 0} format={(v) => `${v.toFixed(1)}%`} /></div>
           <div style={{ fontSize: 15, opacity: 0.85 }}>{num(k.status[0].value + k.status[1].value)} of {num(k.total)} people at work on the last day shown</div>
@@ -92,22 +94,22 @@ export default function Attendance({ data }) {
           </div>
         </Tile>
 
-        <Tile title="Late arrivals" tone="warm" rows={k.checkIn.map((c) => ({ 'Check-in': c.name, People: c.value }))}>
+        <Tile key="late-arrivals" title="Late arrivals" tone="warm" rows={k.checkIn.map((c) => ({ 'Check-in': c.name, People: c.value }))}>
           <div className="big"><CountUp value={k.late} format={num} /></div>
           <div className="sub">{pct(k.lateShare)} of staff-days · {k.hasCheckIn ? 'check-ins from 8:30' : 'no check-in times in this data'}</div>
           {k.hasCheckIn && <BarList items={k.checkIn} color="var(--wmb)" format={num} />}
         </Tile>
 
-        <Tile title="On time by department" tone="cool" rows={k.onTimeByDept.map((d) => ({ Department: d.name, 'On-time rate': +d.value.toFixed(4) }))}>
+        <Tile key="on-time-by-department" title="On time by department" tone="cool" rows={k.onTimeByDept.map((d) => ({ Department: d.name, 'On-time rate': +d.value.toFixed(4) }))}>
           <div className="big">{k.onTimeByDept[0]?.name ?? '–'}</div>
           <div className="sub">most punctual at {pct(k.onTimeByDept[0]?.value ?? 0)}</div>
           <BarList items={k.onTimeByDept} color="var(--clb)" format={(v) => pct(v)} />
         </Tile>
 
-        <ChartTile id="att-reasons" title="Absence reasons" sub="UCI records, top 4" rows={data.absences} dims={ABS_DIMS} metrics={ABS_METRICS} defaults={{ type: 'pie', groupBy: 'reason', metric: 'records', topN: 4 }} height={160} />
-        <ChartTile id="att-weekday" title="Absences by weekday" sub="UCI records" rows={data.absences} dims={ABS_DIMS} metrics={ABS_METRICS} defaults={{ type: 'bar', groupBy: 'weekday', metric: 'records', palette: 'plum' }} height={180} />
+        <ChartTile key="att-reasons" id="att-reasons" title="Absence reasons" sub="UCI records, top 4" rows={data.absences} dims={ABS_DIMS} metrics={ABS_METRICS} defaults={{ type: 'pie', groupBy: 'reason', metric: 'records', topN: 4 }} height={160} />
+        <ChartTile key="att-weekday" id="att-weekday" title="Absences by weekday" sub="UCI records" rows={data.absences} dims={ABS_DIMS} metrics={ABS_METRICS} defaults={{ type: 'bar', groupBy: 'weekday', metric: 'records', palette: 'plum' }} height={180} />
 
-        <Tile title="Presence calendar" sub="Brighter = more people at work" tone="dark" className="c2" rows={k.daily.map((d) => ({ Date: d.date, 'Present rate': +d.value.toFixed(4) }))}>
+        <Tile key="presence-calendar" title="Presence calendar" sub="Brighter = more people at work" tone="dark" className="c2" rows={k.daily.map((d) => ({ Date: d.date, 'Present rate': +d.value.toFixed(4) }))}>
           <div style={{ display: 'grid', gridTemplateRows: 'repeat(5, 1fr)', gridAutoFlow: 'column', gridAutoColumns: 'minmax(12px, 30px)', gap: 4, marginTop: 16 }} role="img" aria-label="Daily presence heatmap">
             {Array.from({ length: firstCol }, (_, i) => <span key={`pad${i}`} />)}
             {cal.map((d) => <span key={d.date} title={`${d.date}: ${pct(d.value)}`} style={{ aspectRatio: '1', borderRadius: 4, background: `color-mix(in srgb, #a78bfa ${20 + d.t * 80}%, transparent)` }} />)}
@@ -116,12 +118,12 @@ export default function Attendance({ data }) {
         </Tile>
 
         {/* Aditya: full width fills the gap left by the one-row hero */}
-        <Tile title="Daily presence rate" sub="Dashed line = 95% target" className="full" rows={k.daily.map((d) => ({ Date: d.date, 'Present rate': +d.value.toFixed(4) }))}>
+        <Tile key="daily-presence-rate" title="Daily presence rate" sub="Dashed line = 95% target" className="full" rows={k.daily.map((d) => ({ Date: d.date, 'Present rate': +d.value.toFixed(4) }))}>
           <div style={{ marginTop: 14 }}>
             <ChartView type="line" data={k.daily} colors={[lineColor]} format={(v) => pct(v)} labels={false} height={220} domain={['dataMin - 0.01', 1]} refY={0.95} />
           </div>
         </Tile>
-      </div>
+      </Bento>
     </>
   )
 }

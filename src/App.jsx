@@ -1,15 +1,16 @@
 // Added for Aditya: app shell — top bar, hash-based tabs (deep links work on any static host),
 // light/dark switch, loading screen and the sandbox footer.
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { animate } from 'animejs'
 import { DataProvider, ThemeProvider, useData } from './store.jsx'
 import { usePersisted } from './lib/prefs.js'
-import { reducedMotion, useStaggerIn } from './lib/motion.jsx'
+import { reducedMotion } from './lib/motion.jsx'
 import { Logo, Moon, Sun, Upload } from './components/Icons.jsx'
-import Sales from './dashboards/Sales.jsx'
-import Manpower from './dashboards/Manpower.jsx'
-import Attendance from './dashboards/Attendance.jsx'
-import Builder from './dashboards/Builder.jsx'
+// Aditya: each tab is its own file, so the first visit only downloads the tab it opens on
+const Sales = lazy(() => import('./dashboards/Sales.jsx'))
+const Manpower = lazy(() => import('./dashboards/Manpower.jsx'))
+const Attendance = lazy(() => import('./dashboards/Attendance.jsx'))
+const Builder = lazy(() => import('./dashboards/Builder.jsx'))
 
 const TABS = [['sales', 'Sales', Sales], ['manpower', 'Manpower', Manpower], ['attendance', 'Attendance', Attendance], ['builder', 'Chart builder', Builder]]
 const tabFromHash = () => (TABS.find(([id]) => `#/${id}` === window.location.hash) ?? TABS[0])[0]
@@ -30,13 +31,12 @@ export default function App() {
 function Shell({ theme, setTheme }) {
   const { data, error } = useData()
   const [tab, setTab] = useState(tabFromHash)
-  const page = useRef(null)
   useEffect(() => {
     const onHash = () => setTab(tabFromHash())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  useStaggerIn(page, data ? tab : null)
+  // Aditya: the tile entry animation now runs in Bento, after a lazily loaded tab's tiles exist
   const Page = TABS.find(([id]) => id === tab)[2]
 
   return (
@@ -53,9 +53,9 @@ function Shell({ theme, setTheme }) {
           </div>
           <a className="btn" href="#/builder"><Upload />Import data</a>
         </header>
-        <main ref={page}>
+        <main>
           {error ? <p className="error" role="alert" style={{ marginTop: 34 }}>{error}. Run <code>npm run data</code> and reload.</p>
-            : data ? <Page data={data} /> : <Loader />}
+            : data ? <Suspense fallback={<Loader />}><Page data={data} /></Suspense> : <Loader />}
         </main>
         {data && (
           <footer className="foot">

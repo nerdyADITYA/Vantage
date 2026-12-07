@@ -4,6 +4,7 @@ import { aggregate, sum } from '../lib/aggregate.js'
 import { dec, money, num, pct } from '../lib/format.js'
 import { CountUp } from '../lib/motion.jsx'
 import Tile, { BarList } from '../components/Tile.jsx'
+import Bento from '../components/Layout.jsx'
 import ChartTile from '../components/Chart.jsx'
 import Filter, { uniq } from '../components/Filters.jsx'
 import { Rings } from '../components/Icons.jsx'
@@ -65,9 +66,10 @@ export default function Manpower({ data }) {
         </div>
       </div>
 
-      <div className="bento">
+      {/* Aditya: Bento adds drag/resize/hide layout editing and saved views for this tab */}
+      <Bento tab="manpower" datasets={['employees']}>
         {/* Aditya: one row tall (was r2) so the hero no longer stretches into empty space */}
-        <Tile title="Headcount" tone="hero" className="c2" rows={k.depts.map((d) => ({ Department: d.name, Employees: d.value }))}>
+        <Tile key="headcount" title="Headcount" tone="hero" className="c2" rows={k.depts.map((d) => ({ Department: d.name, Employees: d.value }))}>
           <Rings />
           <div className="huge"><CountUp value={total} format={num} /></div>
           <div style={{ fontSize: 15, opacity: 0.85 }}>employees across {k.depts.length} department{k.depts.length === 1 ? '' : 's'}</div>
@@ -84,19 +86,19 @@ export default function Manpower({ data }) {
           </div>
         </Tile>
 
-        <Tile title="Attrition" tone="warm" rows={k.attrByDept.map((d) => ({ Department: d.name, 'Attrition rate': +d.value.toFixed(4) }))}>
+        <Tile key="attrition" title="Attrition" tone="warm" rows={k.attrByDept.map((d) => ({ Department: d.name, 'Attrition rate': +d.value.toFixed(4) }))}>
           <div className="big"><CountUp value={k.attr * 100} format={(v) => `${v.toFixed(1)}%`} /></div>
           <div className="sub">{num(rows.filter((r) => r.attrition).length)} people left · by department</div>
           <BarList items={k.attrByDept} color="var(--wmb)" format={(v) => pct(v)} />
         </Tile>
 
-        <Tile title="Overtime" tone="cool" rows={k.otAttr.map((d) => ({ Group: d.name, 'Attrition rate': +d.value.toFixed(4) }))}>
+        <Tile key="overtime" title="Overtime" tone="cool" rows={k.otAttr.map((d) => ({ Group: d.name, 'Attrition rate': +d.value.toFixed(4) }))}>
           <div className="big">{pct(k.otShare, 0)}</div>
           <div className="sub">work overtime · attrition rate below</div>
           <BarList items={k.otAttr} color="var(--clb)" format={(v) => pct(v)} />
         </Tile>
 
-        <Tile title="Gender mix" sub="Each figure ≈ 10% of headcount" rows={k.genders.map((g) => ({ Gender: g.name, Employees: g.value }))}>
+        <Tile key="gender-mix" title="Gender mix" sub="Each figure ≈ 10% of headcount" rows={k.genders.map((g) => ({ Gender: g.name, Employees: g.value }))}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, margin: '16px 0 12px' }} role="img" aria-label={k.genders.map((g) => `${g.name} ${pct(g.value / (total || 1), 0)}`).join(', ')}>
             {figures.map((gi, i) => (
               <svg key={i} viewBox="0 0 24 40" height="40" fill={gi === 0 ? 'var(--clb)' : 'var(--wmb)'} aria-hidden="true"><circle cx="12" cy="7" r="6" /><path d="M3 40V22a9 9 0 0 1 18 0v18z" /></svg>
@@ -107,11 +109,11 @@ export default function Manpower({ data }) {
           </div>
         </Tile>
 
-        <ChartTile id="mp-satisfaction" title="Job satisfaction" sub="Employees per score" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'bar', groupBy: 'satisfaction', metric: 'headcount', palette: 'plum' }} height={180} />
-        <ChartTile id="mp-roles" title="Job roles" sub="Headcount by role" className="c2" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'hbar', groupBy: 'jobRole', metric: 'headcount', palette: 'plum' }} height={250} />
+        <ChartTile key="mp-satisfaction" id="mp-satisfaction" title="Job satisfaction" sub="Employees per score" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'bar', groupBy: 'satisfaction', metric: 'headcount', palette: 'plum' }} height={180} />
+        <ChartTile key="mp-roles" id="mp-roles" title="Job roles" sub="Headcount by role" className="c2" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'hbar', groupBy: 'jobRole', metric: 'headcount', palette: 'plum' }} height={250} />
         {/* Aditya: full width fills the gap left by the one-row hero */}
-        <ChartTile id="mp-age" title="Age distribution" sub="Employees per age band" tone="dark" className="full" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'bar', groupBy: 'ageBand', metric: 'headcount', palette: 'plum' }} height={250} />
-      </div>
+        <ChartTile key="mp-age" id="mp-age" title="Age distribution" sub="Employees per age band" tone="dark" className="full" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'bar', groupBy: 'ageBand', metric: 'headcount', palette: 'plum' }} height={250} />
+      </Bento>
     </>
   )
 }

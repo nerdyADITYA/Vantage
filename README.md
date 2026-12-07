@@ -34,12 +34,18 @@ The built `dist/` folder is plain static files with relative paths, so it can be
 - **Filter** each dashboard with the dropdowns in its header.
 - **Customise a chart** with the sliders button: chart type (bar, rows, line, area, donut), metric, aggregation, grouping, top N, sort order, colours, labels and grid. Settings are remembered per chart in this browser; **Reset** restores the default.
 - **Export** with the download button on any tile: PNG or JPG (2× resolution), copy image to the clipboard, or the numbers behind it as CSV/XLSX.
+- **Arrange the layout** with **Edit layout** under each tab's filters: drag tiles to reorder them (or use the ← → buttons, which also work on phones and from the keyboard), set each tile to 1, 2 or full width, and hide tiles. Hidden tiles appear as **＋ name** in the tray at the top. **Reset layout** restores the original arrangement.
+- **Save views** with **Save as new view**. A view holds the tab's layout, every chart's settings and, if the tab shows imported data, that data too. Pick it from the view menu to restore it; **Save** updates it and **Delete** removes it. Each tab has its own views. Filters are not saved.
 - **Switch light/dark mode** in the top bar.
 - **Import a spreadsheet** (.xlsx, .xls or .csv, up to 20 MB and 200,000 rows) in the Chart builder, then either:
   - build their own charts from it, or
   - replace a dashboard's data by matching its columns. Download a template from the Templates tile to see the expected columns.
 
-Imports are stored in the browser's IndexedDB. **Restore sample data** in the Chart builder removes them.
+Imports and saved views are stored in the browser's IndexedDB, and layouts and chart settings in its local storage, so they stay in that browser only. **Restore sample data** in the Chart builder removes the imports but keeps saved views.
+
+### Test files
+
+`test-files/` holds sample files for trying the import by hand: `sales-test.xlsx` (two sheets), `manpower-test.csv`, `attendance-test.xlsx` and `custom-charts-test.csv`. The first three use the template column names, so replacing a dashboard's data matches every column automatically; the last is for **My own charts**.
 
 ## Data
 
@@ -71,9 +77,10 @@ scripts/prepare-data.mjs   raw files → public/data/*.json
 public/data/               the bundled datasets
 src/App.jsx                top bar, tabs (#/sales, #/manpower, #/attendance, #/builder), theme
 src/store.jsx              data loading, imports (IndexedDB), colour palettes
-src/dashboards/            one file per tab
-src/components/            Tile (export menu), ChartTile (customise panel), filters, icons
+src/dashboards/            one file per tab (each loads on first visit)
+src/components/            Tile (export menu), ChartTile (customise panel), Layout (layout editing, saved views), filters, icons
 src/lib/                   aggregation, formatting, file import/export, import worker, animations
 src/styles.css             Plum Bento theme tokens for light and dark
+test-files/                sample files for testing the import by hand
 DEVELOPMENT_PLAN.md        the full plan and design spec (§4.7)
 ```

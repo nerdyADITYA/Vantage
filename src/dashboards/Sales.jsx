@@ -4,6 +4,7 @@ import { aggregate, distinct, monthOf, quarterOf, sum } from '../lib/aggregate.j
 import { money, num, pct } from '../lib/format.js'
 import { CountUp } from '../lib/motion.jsx'
 import Tile, { BarList } from '../components/Tile.jsx'
+import Bento from '../components/Layout.jsx'
 import ChartTile, { ChartView } from '../components/Chart.jsx'
 import Filter, { uniq } from '../components/Filters.jsx'
 import { Rings } from '../components/Icons.jsx'
@@ -64,8 +65,9 @@ export default function Sales({ data }) {
         </div>
       </div>
 
-      <div className="bento">
-        <Tile title="Total revenue" tone="hero" className="c2 r2" rows={k.quarters.map((d) => ({ Quarter: d.name, Revenue: +d.value.toFixed(2) }))}>
+      {/* Aditya: Bento adds drag/resize/hide layout editing and saved views for this tab */}
+      <Bento tab="sales" datasets={['sales']}>
+        <Tile key="total-revenue" title="Total revenue" tone="hero" className="c2 r2" rows={k.quarters.map((d) => ({ Quarter: d.name, Revenue: +d.value.toFixed(2) }))}>
           <Rings />
           <div className="huge"><CountUp value={k.total} format={money} /></div>
           {k.yoy != null && (
@@ -82,23 +84,23 @@ export default function Sales({ data }) {
           </div>
         </Tile>
 
-        <Tile title="Profit" tone="warm" rows={k.byCat.map((d) => ({ Category: d.name, Margin: +d.value.toFixed(4) }))}>
+        <Tile key="profit" title="Profit" tone="warm" rows={k.byCat.map((d) => ({ Category: d.name, Margin: +d.value.toFixed(4) }))}>
           <div className="big"><CountUp value={k.profit} format={money} /></div>
           <div className="sub">{pct(k.margin)} margin · by category below</div>
           <BarList items={k.byCat} color="var(--wmb)" format={(v) => pct(v)} />
         </Tile>
 
-        <Tile title="Revenue by region" tone="cool" rows={k.byRegion.map((d) => ({ Region: d.name, Revenue: +d.value.toFixed(2) }))}>
+        <Tile key="revenue-by-region" title="Revenue by region" tone="cool" rows={k.byRegion.map((d) => ({ Region: d.name, Revenue: +d.value.toFixed(2) }))}>
           <div className="big">{k.byRegion[0]?.name ?? '–'}</div>
           <div className="sub">leads with {money(k.byRegion[0]?.value ?? 0)}</div>
           <BarList items={k.byRegion} color="var(--clb)" format={money} />
         </Tile>
 
-        <ChartTile id="sales-segment" title="Customer segment" sub="Share of revenue" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'pie', groupBy: 'segment', metric: 'sales' }} height={170} />
-        <ChartTile id="sales-ship" title="Ship mode" sub="Revenue by delivery speed" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'hbar', groupBy: 'shipMode', metric: 'sales', palette: 'plum' }} height={170} />
-        <ChartTile id="sales-subcat" title="Top sub-categories" sub="Revenue, top 6" tone="dark" className="c2" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'bar', groupBy: 'subCategory', metric: 'sales', topN: 6, palette: 'plum' }} height={250} />
-        <ChartTile id="sales-states" title="Top states" sub="Revenue, top 5" className="c2" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'hbar', groupBy: 'state', metric: 'sales', topN: 5, palette: 'plum' }} height={250} />
-      </div>
+        <ChartTile key="sales-segment" id="sales-segment" title="Customer segment" sub="Share of revenue" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'pie', groupBy: 'segment', metric: 'sales' }} height={170} />
+        <ChartTile key="sales-ship" id="sales-ship" title="Ship mode" sub="Revenue by delivery speed" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'hbar', groupBy: 'shipMode', metric: 'sales', palette: 'plum' }} height={170} />
+        <ChartTile key="sales-subcat" id="sales-subcat" title="Top sub-categories" sub="Revenue, top 6" tone="dark" className="c2" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'bar', groupBy: 'subCategory', metric: 'sales', topN: 6, palette: 'plum' }} height={250} />
+        <ChartTile key="sales-states" id="sales-states" title="Top states" sub="Revenue, top 5" className="c2" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'hbar', groupBy: 'state', metric: 'sales', topN: 5, palette: 'plum' }} height={250} />
+      </Bento>
     </>
   )
 }

@@ -5,6 +5,7 @@ import { ACCEPT, coerce, downloadTemplate, inferType, parseSpreadsheet } from '.
 import { num } from '../lib/format.js'
 import { SCHEMAS } from '../store.jsx'
 import Tile from '../components/Tile.jsx'
+import Bento from '../components/Layout.jsx'
 import ChartTile from '../components/Chart.jsx'
 import { Upload } from '../components/Icons.jsx'
 
@@ -77,8 +78,9 @@ export default function Builder({ data }) {
         {data.hasImports && <div className="filters"><button className="btn ghost" onClick={() => { data.restoreSamples(); setMsg(null) }}>Restore sample data</button></div>}
       </div>
 
-      <div className="bento">
-        <Tile title="Import a spreadsheet" tone="hero" className="c2">
+      {/* Aditya: Bento adds drag/resize/hide layout editing and saved views for this tab */}
+      <Bento tab="builder" custom>
+        <Tile key="import-a-spreadsheet" title="Import a spreadsheet" tone="hero" className="c2">
           <div
             onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
             onDrop={(e) => { e.preventDefault(); setOver(false); open(e.dataTransfer.files[0]) }}
@@ -93,7 +95,7 @@ export default function Builder({ data }) {
           {msg && <p role={msg.kind === 'error' ? 'alert' : 'status'} className={msg.kind === 'error' ? 'error' : ''} style={{ marginTop: 12, fontWeight: 600 }}>{msg.text}</p>}
         </Tile>
 
-        <Tile title="Templates" tone="warm" sub="Fill one in to replace a dashboard's data">
+        <Tile key="templates" title="Templates" tone="warm" sub="Fill one in to replace a dashboard's data">
           <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
             {Object.entries(SCHEMAS).map(([k, s]) => (
               <button key={k} className="btn ghost" style={{ justifyContent: 'flex-start' }} onClick={() => downloadTemplate(s.label, s.fields, data.samples[k]).catch((e) => setMsg({ kind: 'error', text: e.message }))}>{s.label}.xlsx</button>
@@ -101,7 +103,7 @@ export default function Builder({ data }) {
           </div>
         </Tile>
 
-        <Tile title="Steps" tone="cool">
+        <Tile key="steps" title="Steps" tone="cool">
           <ol style={{ margin: '14px 0 0', paddingLeft: 20, display: 'grid', gap: 10, fontSize: 15 }}>
             {['Choose a file', 'Pick where it goes and check the columns', 'Look at your charts'].map((t, i) => (
               <li key={t} style={{ fontWeight: step === i + 1 ? 800 : 500, opacity: step > i + 1 ? 0.6 : 1 }}>{step > i + 1 ? '✓ ' : ''}{t}</li>
@@ -110,7 +112,7 @@ export default function Builder({ data }) {
         </Tile>
 
         {file && (
-          <Tile title="Columns" sub={`${file.name} · ${num(rows.length)} rows${file.sheets[sheet]?.truncated ? ' (only the first 200,000 were read)' : ''}`} className="full">
+          <Tile key="columns" title="Columns" sub={`${file.name} · ${num(rows.length)} rows${file.sheets[sheet]?.truncated ? ' (only the first 200,000 were read)' : ''}`} className="full">
             <div className="form" style={{ maxWidth: 'none', display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 14 }}>
               {file.sheets.length > 1 && (
                 <label>Sheet<select value={sheet} onChange={(e) => { setSheet(Number(e.target.value)); setTypes({}); setMap({}) }}>{file.sheets.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}</select></label>
@@ -165,7 +167,7 @@ export default function Builder({ data }) {
             {custom.charts.length > 1 && <button className="btn ghost" onClick={() => setCharts(custom.charts.slice(0, -1))}>Remove last chart</button>}
           </div>
         )}
-      </div>
+      </Bento>
     </>
   )
 }
