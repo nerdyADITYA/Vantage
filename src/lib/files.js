@@ -70,21 +70,56 @@ export function parseSpreadsheet(file) {
   })
 }
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+const pad = (n) => String(n).padStart(2, '0')
+function ymd(y, m, d) {
+  if (y < 100) y += 2000
+  const t = new Date(y, m - 1, d)
+  return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d ? `${y}-${pad(m)}-${pad(d)}` : null // rejects 31/02
+}
+
+/**
+ * Aditya: read a typed date as the calendar date written, never via UTC (Date.parse + toISOString moved dates a day
+ * back in India). Numeric dates are day-first, as Indian files write them; month-first is used only when the middle
+ * number can't be a month (10/13/2026). Accepts 2026-10-05, 2026-10, 5/10/2026, 05-10-26, 05.10.2026,
+ * 5 Oct 2026, 05-Oct-2026 and Oct 5, 2026. Returns YYYY-MM-DD or null.
+ * shortcut: decides per value, so a whole US-format file is read day-first where ambiguous; detect per column if that comes up.
+ */
+export function parseDate(v) {
+  const s = String(v).trim()
+  let m
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/))) return ymd(+m[1], +m[2], +m[3])
+  if ((m = s.match(/^(\d{4})-(\d{1,2})$/))) return ymd(+m[1], +m[2], 1)
+  if ((m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/))) return +m[2] > 12 ? ymd(+m[3], +m[1], +m[2]) : ymd(+m[3], +m[2], +m[1])
+  const mon = (w) => MONTHS.indexOf(w.slice(0, 3).toLowerCase()) + 1
+  if ((m = s.match(/^(\d{1,2})[\s-]([a-z]{3,9})[\s-,]+(\d{2}|\d{4})$/i)) && mon(m[2])) return ymd(+m[3], mon(m[2]), +m[1])
+  if ((m = s.match(/^([a-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})$/i)) && mon(m[1])) return ymd(+m[3], mon(m[1]), +m[2])
+  return null
+}
+
+// Aditya: CSV cells now arrive as typed text, so read 1,23,456 / ₹45,000 / 12% here (SheetJS used to). NaN if not a number.
+export function toNumber(v) {
+  if (typeof v === 'number') return v
+  const s = String(v).trim().replace(/^(₹|Rs\.?)\s*/i, '').replace(/[,\s]/g, '')
+  if (!s) return NaN
+  return s.endsWith('%') ? Number(s.slice(0, -1)) / 100 : Number(s)
+}
+
 /** Guess a column's type from a sample of its values. */
 export function inferType(values) {
   const sample = values.filter((v) => v != null && v !== '').slice(0, 200)
   if (!sample.length) return 'text'
-  if (sample.every((v) => typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v))))) return 'number'
-  if (sample.every((v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v))) return 'date'
+  if (sample.every((v) => typeof v === 'number' || !Number.isNaN(toNumber(v)))) return 'number'
+  if (sample.every((v) => typeof v === 'string' && parseDate(v))) return 'date' // Aditya: recognise Indian date spellings too
   return 'text'
 }
 
 /** Convert one cell to the type a column was mapped to. */
 export function coerce(v, type) {
   if (v == null || v === '') return null
-  if (type === 'number') { const n = Number(v); return Number.isFinite(n) ? n : null }
+  if (type === 'number') { const n = toNumber(v); return Number.isFinite(n) ? n : null } // Aditya: accepts 1,23,456, ₹ and %
   if (type === 'bool') return /^(yes|true|y|1)$/i.test(String(v).trim())
-  if (type === 'date') { const s = String(v); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : (Number.isNaN(Date.parse(s)) ? null : new Date(s).toISOString().slice(0, 10)) }
+  if (type === 'date') return parseDate(v) // Aditya: was Date.parse + toISOString, which read 05/10 as May and shifted dates a day
   return String(v)
 }
 

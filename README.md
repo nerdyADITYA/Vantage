@@ -45,7 +45,9 @@ Imports and saved views are stored in the browser's IndexedDB, and layouts and c
 
 ### Test files
 
-`test-files/` holds sample files for trying the import by hand: `sales-test.xlsx` (two sheets), `manpower-test.csv`, `attendance-test.xlsx` and `custom-charts-test.csv`. The first three use the template column names, so replacing a dashboard's data matches every column automatically; the last is for **My own charts**.
+`test-files/` holds sample files for trying the import by hand: `sales-test.xlsx` (two sheets), `manpower-test.csv`, `attendance-test.xlsx` and `custom-charts-test.csv`. The first three use the template column names, so replacing a dashboard's data matches every column automatically; the last is for **My own charts**. `indian-dates-test.csv` mixes date spellings (05/10/2026, 13-10-2026, 21.10.2026, 15-Nov-2026, Dec 9 2026 …) and amounts like ₹1,25,000; charted by month it should total ₹3,81,750 for October.
+
+Typed dates are read day-first (DD/MM/YYYY), as Indian files write them. Month-first is used only when the day-first reading is impossible (10/13/2026). Numbers may include ₹ or Rs., Indian or Western digit grouping, and a % sign.
 
 ## Data
 
