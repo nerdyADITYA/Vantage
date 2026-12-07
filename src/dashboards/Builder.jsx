@@ -1,15 +1,17 @@
 // Added for Aditya: Chart builder — import an Excel/CSV file, then either chart it freely or map it onto
 // one of the built-in dashboards. Everything stays in this browser (IndexedDB).
 import { useMemo, useRef, useState } from 'react'
-import { ACCEPT, coerce, downloadTemplate, inferType, parseSpreadsheet } from '../lib/files.js'
+import { ACCEPT, coerce, downloadTemplate, inferType, matchColumn, parseSpreadsheet } from '../lib/files.js'
 import { num } from '../lib/format.js'
+import { monthOf, quarterOf, weekOf } from '../lib/aggregate.js'
 import { SCHEMAS } from '../store.jsx'
 import Tile from '../components/Tile.jsx'
 import Bento from '../components/Layout.jsx'
 import ChartTile from '../components/Chart.jsx'
 import { Upload } from '../components/Icons.jsx'
 
-const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '')
+// Aditya: date grouping for custom charts (dates are YYYY-MM-DD strings).
+const DATE_GROUPS = [['month', monthOf], ['day', (iso) => iso.slice(0, 10)], ['week', weekOf], ['quarter', quarterOf], ['year', (iso) => iso.slice(0, 4)]]
 const fmtNum = (v) => (Math.abs(v) >= 1000 ? num(v) : +v.toFixed(2)).toLocaleString('en-IN') // Aditya: Indian digit grouping
 
 export default function Builder({ data }) {
@@ -22,6 +24,7 @@ export default function Builder({ data }) {
   const [msg, setMsg] = useState(null) // { kind: 'error' | 'ok', text }
   const [busy, setBusy] = useState(false)
   const [over, setOver] = useState(false)
+  const [pick, setPick] = useState(null) // Aditya: filter set by clicking a bar, slice or point in a chart
 
   const rows = file?.sheets[sheet]?.rows ?? []
   const columns = useMemo(() => [...new Set(rows.slice(0, 50).flatMap(Object.keys))], [rows])
@@ -29,7 +32,7 @@ export default function Builder({ data }) {
   const colType = (c) => types[c] ?? inferred[c]
   const fields = dest === 'custom' ? [] : SCHEMAS[dest].fields
   // Auto-match each schema field to a file column by key or label, ignoring case and punctuation.
-  const colFor = (key, label) => map[key] ?? columns.find((c) => norm(c) === norm(key) || norm(c) === norm(label)) ?? ''
+  const colFor = (key, label) => map[key] ?? matchColumn(columns, key, label) // Aditya: moved to files.js so it can be tested
   const missing = fields.filter(([key, label, , req]) => req && !colFor(key, label)).map(([, label]) => label)
   const step = !file ? 1 : msg?.kind === 'ok' ? 3 : 2
 
@@ -48,6 +51,7 @@ export default function Builder({ data }) {
       const cols = columns.map((c) => ({ key: c, type: colType(c) }))
       const out = rows.map((r) => Object.fromEntries(cols.map(({ key, type }) => [key, coerce(r[key], type)])))
       await data.setCustom({ name: file.name, columns: cols, rows: out, charts: [`custom-${Date.now()}`] })
+      setPick(null) // Aditya: a chart-click filter from the previous file would match nothing in the new one
       setMsg({ kind: 'ok', text: `${num(out.length)} rows from ${file.name} are ready to chart below.` })
     } else {
       const req = fields.filter((fd) => fd[3]).map((fd) => fd[0])
@@ -61,9 +65,10 @@ export default function Builder({ data }) {
   }
 
   const custom = data.custom
-  const dims = custom ? custom.columns.filter((c) => c.type !== 'number' || new Set(custom.rows.map((r) => r[c.key])).size <= 30).map((c) => (c.type === 'date'
-    ? { key: c.key, label: `${c.key} (month)`, get: (r) => r[c.key]?.slice(0, 7), time: true }
-    : { key: c.key, label: c.key })) : []
+  // Aditya: date columns can be grouped by month (the default), day, week, quarter or year.
+  const dims = custom ? custom.columns.filter((c) => c.type !== 'number' || new Set(custom.rows.map((r) => r[c.key])).size <= 30).flatMap((c) => (c.type === 'date'
+    ? DATE_GROUPS.map(([g, get]) => ({ key: g === 'month' ? c.key : `${c.key}:${g}`, label: `${c.key} (${g})`, get: (r) => (r[c.key] ? get(r[c.key]) : null), time: true }))
+    : [{ key: c.key, label: c.key }])) : []
   const metrics = custom ? [{ key: '__rows', label: 'Row count', get: () => 1, agg: 'sum', format: num },
     ...custom.columns.filter((c) => c.type === 'number').map((c) => ({ key: c.key, label: c.key, format: fmtNum }))] : []
   const setCharts = (charts) => data.setCustom({ ...custom, charts })
@@ -75,11 +80,11 @@ export default function Builder({ data }) {
           <h1>Chart builder</h1>
           <p>Bring your own Excel or CSV file. It never leaves this browser.</p>
         </div>
-        {data.hasImports && <div className="filters"><button className="btn ghost" onClick={() => { data.restoreSamples(); setMsg(null) }}>Restore sample data</button></div>}
+        {data.hasImports && <div className="filters"><button className="btn ghost" onClick={() => { data.restoreSamples(); setMsg(null); setPick(null) }}>Restore sample data</button></div>}
       </div>
 
       {/* Aditya: Bento adds drag/resize/hide layout editing and saved views for this tab */}
-      <Bento tab="builder" custom>
+      <Bento tab="builder" custom pick={pick} onClearPick={() => setPick(null)}>
         <Tile key="import-a-spreadsheet" title="Import a spreadsheet" tone="hero" className="c2">
           <div
             onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
@@ -157,7 +162,7 @@ export default function Builder({ data }) {
         )}
 
         {custom && dims.length > 0 && custom.charts.map((id, i) => (
-          <ChartTile key={id} id={id} title={`${custom.name} · chart ${i + 1}`} sub="Use the sliders to change it" className="c2" rows={custom.rows} dims={dims} metrics={metrics}
+          <ChartTile key={id} id={id} title={`${custom.name} · chart ${i + 1}`} sub="Use the sliders to change it" className="c2" rows={pick ? custom.rows.filter(pick.match) : custom.rows} dims={dims} metrics={metrics} onPick={setPick}
             defaults={{ type: dims[0].time ? 'line' : 'bar', groupBy: dims[0].key, metric: metrics[1]?.key ?? '__rows', topN: dims[0].time ? 0 : 10, palette: 'plum' }} height={240} />
         ))}
         {custom && (

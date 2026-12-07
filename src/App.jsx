@@ -6,6 +6,7 @@ import { DataProvider, ThemeProvider, useData } from './store.jsx'
 import { usePersisted } from './lib/prefs.js'
 import { reducedMotion } from './lib/motion.jsx'
 import { Logo, Moon, Sun, Upload } from './components/Icons.jsx'
+import { BrandButton, BrandMark, NO_BRAND } from './components/Brand.jsx'
 // Aditya: each tab is its own file, so the first visit only downloads the tab it opens on
 const Sales = lazy(() => import('./dashboards/Sales.jsx'))
 const Manpower = lazy(() => import('./dashboards/Manpower.jsx'))
@@ -30,6 +31,7 @@ export default function App() {
 
 function Shell({ theme, setTheme }) {
   const { data, error } = useData()
+  const [brand, setBrand] = usePersisted('vantage:brand', NO_BRAND) // Aditya: client name, logo and accent colour
   const [tab, setTab] = useState(tabFromHash)
   useEffect(() => {
     const onHash = () => setTab(tabFromHash())
@@ -40,18 +42,20 @@ function Shell({ theme, setTheme }) {
   const Page = TABS.find(([id]) => id === tab)[2]
 
   return (
-    <div className="app">
+    <div className="app" style={brand.accent ? { '--hero': brand.accent } : undefined}>
       <div className="wrap">
         <header className="topbar">
-          <div className="brand"><Logo />Vantage</div>
-          <nav className="tabs" aria-label="Dashboards">
+          <div className="brand"><Logo />Vantage<BrandMark brand={brand} /></div>
+          {/* Aditya: data-no-export keeps the controls out of page images; the brand and client mark stay in */}
+          <nav className="tabs" aria-label="Dashboards" data-no-export="">
             {TABS.map(([id, label]) => <a key={id} className="tab" href={`#/${id}`} aria-current={tab === id ? 'page' : undefined}>{label}</a>)}
           </nav>
-          <div className="mode" role="group" aria-label="Colour mode">
+          <BrandButton brand={brand} setBrand={setBrand} />
+          <div className="mode" role="group" aria-label="Colour mode" data-no-export="">
             <button aria-pressed={theme === 'light'} onClick={() => setTheme('light')}><Sun />Light</button>
             <button aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon />Dark</button>
           </div>
-          <a className="btn" href="#/builder"><Upload />Import data</a>
+          <a className="btn" href="#/builder" data-no-export=""><Upload />Import data</a>
         </header>
         <main>
           {error ? <p className="error" role="alert" style={{ marginTop: 34 }}>{error}. Run <code>npm run data</code> and reload.</p>

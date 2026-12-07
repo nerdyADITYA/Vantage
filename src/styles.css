@@ -89,7 +89,8 @@ button, input, select { font: inherit; color: inherit; }
 .pop .note { font-size: 11px; color: var(--mu); margin: 6px 12px 4px; }
 .form { display: flex; flex-direction: column; gap: 12px; padding: 8px; font-size: 12px; color: var(--mu); }
 .form label { display: flex; flex-direction: column; gap: 4px; }
-.form select, .form input[type='number'] { height: 34px; border: 1px solid var(--ln); border-radius: 10px; padding: 0 8px; background: var(--sf); color: var(--ink); font-weight: 600; font-size: 13px; }
+/* Aditya: plain text boxes (chart Title, Client name) had no rule, so they showed the browser's grey default */
+.form select, .form input[type='number'], .form input:not([type]), .form input[type='text'] { height: 34px; border: 1px solid var(--ln); border-radius: 10px; padding: 0 8px; background: var(--sf); color: var(--ink); font-weight: 600; font-size: 13px; }
 .form .row2 { display: flex; gap: 8px; } .form .row2 > * { flex: 1; }
 .seg { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--bg); }
 .seg button { flex: 1; height: 30px; border: 0; border-radius: 99px; background: transparent; color: var(--mu); font-weight: 700; font-size: 12px; cursor: pointer; }
@@ -166,3 +167,37 @@ button, input, select { font: inherit; color: inherit; }
 .tile.dark .recharts-cartesian-axis-line, .tile.hero .recharts-cartesian-axis-line { color: rgba(255, 255, 255, 0.3); }
 .tile.dark .legend, .tile.hero .legend { color: rgba(255, 255, 255, 0.85); }
 .legend b { font-weight: 800; margin-left: 2px; }
+/* Aditya: "View as table" inside a tile scrolls rather than stretching the tile */
+.tile-table { margin-top: 14px; max-height: 340px; overflow: auto; }
+.tile-table .tbl { width: 100%; }
+.tile.hero .tile-table .tbl th, .tile.hero .tile-table .tbl td, .tile.dark .tile-table .tbl th, .tile.dark .tile-table .tbl td { color: inherit; border-color: rgba(255, 255, 255, 0.2); }
+.pick-chip { background: var(--cl); color: var(--cli); }
+/* Aditya: "Export & share" dropdown in the view bar (a native <details>, so it works by keyboard too) */
+.menu { position: relative; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu .pop { top: 42px; left: 0; right: auto; width: 270px; }
+/* Aditya: Print or save as PDF: keep the page colours, drop the controls, don't split tiles across pages */
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .topbar .tabs, .topbar .mode, .topbar .btn, .viewbar, .edit-tray, .foot, [data-no-export] { display: none !important; }
+  .tile { break-inside: avoid; box-shadow: none; }
+  .bento-item { break-inside: avoid; }
+}
+/* Aditya: "for <client>" mark beside the Vantage logo */
+.client-mark { display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding-left: 12px; border-left: 1px solid var(--ln); font-size: 15px; }
+.client-mark img { height: 28px; max-width: 120px; object-fit: contain; }
+.client-mark .sub { font-weight: 600; }
+.stat-boxes .trend { margin-top: 4px; font-weight: 700; } /* Aditya: change vs previous month under a stat */
+/* Aditya: tablets (601–900px) get two columns instead of the phone's one; wide tiles span both, and the
+   1/2/Full width choice is useful again */
+@media (min-width: 601px) and (max-width: 900px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento .c2, .bento .full { grid-column: span 2; }
+  .bento .edit-bar .seg { display: inline-flex; }
+}
+/* Aditya: metric / group-by / compare choices shown on the chart as a sentence of small dropdowns */
+.chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 12px; font-weight: 600; opacity: 0.85; }
+.chart-controls select { height: 28px; max-width: 100%; padding: 0 8px; border-radius: 99px; border: 1px solid var(--ln); background: var(--sf); color: var(--ink); font-weight: 700; font-size: 12px; cursor: pointer; }
+.tile.dark .chart-controls select, .tile.hero .chart-controls select { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.25); color: inherit; }
+.tile.dark .chart-controls select option, .tile.hero .chart-controls select option { color: #1c1030; }

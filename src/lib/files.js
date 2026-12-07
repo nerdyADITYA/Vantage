@@ -123,6 +123,10 @@ export function coerce(v, type) {
   return String(v)
 }
 
+// Aditya: auto-match a dashboard field to a file column by key or label, ignoring case, spaces and punctuation.
+const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '')
+export const matchColumn = (columns, key, label) => columns.find((c) => norm(c) === norm(key) || norm(c) === norm(label)) ?? ''
+
 export async function downloadTemplate(name, columns, sampleRows) {
   const rows = sampleRows.slice(0, 5).map((r) => Object.fromEntries(columns.map(([key, label]) => [label, r[key] ?? ''])))
   await exportRows(rows.length ? rows : [Object.fromEntries(columns.map(([, label]) => [label, '']))], `${name} template`, 'xlsx')

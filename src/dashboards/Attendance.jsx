@@ -30,6 +30,8 @@ export default function Attendance({ data }) {
   const months = uniq(all, (r) => monthOf(r.date))
   const [f, setF] = useState({ month: months[months.length - 1] ?? 'All', department: 'All' })
   const theme = useTheme()
+  const [pick, setPick] = useState(null) // Aditya: filter set by clicking a bar, slice or point in a chart
+  const absences = useMemo(() => (pick ? data.absences.filter(pick.match) : data.absences), [data.absences, pick])
   const inDept = useMemo(() => all.filter((r) => f.department === 'All' || r.department === f.department), [all, f.department])
   const rows = useMemo(() => inDept.filter((r) => f.month === 'All' || monthOf(r.date) === f.month), [inDept, f.month])
 
@@ -50,6 +52,16 @@ export default function Attendance({ data }) {
       onTimeByDept: aggregate(rows, { groupBy: 'department', metric: 'onTime' }).map((d) => ({ name: d.name, value: d.value / (sum(rows.filter((r) => r.department === d.name), staff) || 1) })).sort((a, b) => b.value - a.value),
     }
   }, [rows])
+
+  // Aditya: change against the previous month (only when one month is selected and the data has the month before).
+  const trend = useMemo(() => {
+    const i = months.indexOf(f.month)
+    if (i < 1) return null
+    const prev = inDept.filter((r) => monthOf(r.date) === months[i - 1])
+    const pStaff = sum(prev, staff)
+    return { label: new Date(`${months[i - 1]}-01T00:00:00`).toLocaleString('en-IN', { month: 'short' }), rate: k.rate - present(prev), late: k.lateShare - (pStaff ? sum(prev, 'late') / pStaff : 0) }
+  }, [months, f.month, inDept, k.rate, k.lateShare])
+  const pts = (d) => (Math.abs(d) < 0.0005 ? `no change vs ${trend.label}` : `${d > 0 ? '▲' : '▼'} ${Math.abs(d * 100).toFixed(1)} pts vs ${trend.label}`)
 
   // Calendar heatmap: one cell per working day, darker = higher presence.
   const cal = useMemo(() => {
@@ -75,7 +87,7 @@ export default function Attendance({ data }) {
       </div>
 
       {/* Aditya: Bento adds drag/resize/hide layout editing and saved views for this tab */}
-      <Bento tab="attendance" datasets={['attendance', 'absences']}>
+      <Bento tab="attendance" datasets={['attendance', 'absences']} pick={pick} onClearPick={() => setPick(null)}>
         {/* Aditya: one row tall (was r2) so the hero no longer stretches into empty space */}
         <Tile key="present" title={`Present on ${k.day ?? '–'}`} tone="hero" className="c2" rows={k.status.map((s) => ({ Status: s.name, People: s.value }))}>
           <Rings />
@@ -88,7 +100,7 @@ export default function Attendance({ data }) {
             {k.status.map((s, i) => <span key={s.name}><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, marginRight: 6, background: `rgba(255,255,255,${0.92 - i * 0.22})` }} />{s.name} <b>{num(s.value)}</b></span>)}
           </div>
           <div className="stat-boxes" style={{ marginTop: 'auto' }}>
-            <div><small>Period rate</small><b>{pct(k.rate)}</b></div>
+            <div><small>Period rate</small><b>{pct(k.rate)}</b>{trend && <small className="trend">{pts(trend.rate)}</small>}</div>
             <div><small>Avg hours</small><b>{dec(k.hours)} h</b></div>
             <div><small>Leave days</small><b><CountUp value={k.leave} format={num} /></b></div>
           </div>
@@ -96,7 +108,7 @@ export default function Attendance({ data }) {
 
         <Tile key="late-arrivals" title="Late arrivals" tone="warm" rows={k.checkIn.map((c) => ({ 'Check-in': c.name, People: c.value }))}>
           <div className="big"><CountUp value={k.late} format={num} /></div>
-          <div className="sub">{pct(k.lateShare)} of staff-days · {k.hasCheckIn ? 'check-ins from 8:30' : 'no check-in times in this data'}</div>
+          <div className="sub">{pct(k.lateShare)} of staff-days{trend && ` (${pts(trend.late)})`} · {k.hasCheckIn ? 'check-ins from 8:30' : 'no check-in times in this data'}</div>
           {k.hasCheckIn && <BarList items={k.checkIn} color="var(--wmb)" format={num} />}
         </Tile>
 
@@ -106,8 +118,8 @@ export default function Attendance({ data }) {
           <BarList items={k.onTimeByDept} color="var(--clb)" format={(v) => pct(v)} />
         </Tile>
 
-        <ChartTile key="att-reasons" id="att-reasons" title="Absence reasons" sub="UCI records, top 4" rows={data.absences} dims={ABS_DIMS} metrics={ABS_METRICS} defaults={{ type: 'pie', groupBy: 'reason', metric: 'records', topN: 4 }} height={160} />
-        <ChartTile key="att-weekday" id="att-weekday" title="Absences by weekday" sub="UCI records" rows={data.absences} dims={ABS_DIMS} metrics={ABS_METRICS} defaults={{ type: 'bar', groupBy: 'weekday', metric: 'records', palette: 'plum' }} height={180} />
+        <ChartTile key="att-reasons" id="att-reasons" title="Absence reasons" sub="UCI records, top 4" rows={absences} dims={ABS_DIMS} metrics={ABS_METRICS} onPick={setPick} defaults={{ type: 'pie', groupBy: 'reason', metric: 'records', topN: 4 }} height={160} />
+        <ChartTile key="att-weekday" id="att-weekday" title="Absences by weekday" sub="UCI records" rows={absences} dims={ABS_DIMS} metrics={ABS_METRICS} onPick={setPick} defaults={{ type: 'bar', groupBy: 'weekday', metric: 'records', palette: 'plum' }} height={180} />
 
         <Tile key="presence-calendar" title="Presence calendar" sub="Brighter = more people at work" tone="dark" className="c2" rows={k.daily.map((d) => ({ Date: d.date, 'Present rate': +d.value.toFixed(4) }))}>
           <div style={{ display: 'grid', gridTemplateRows: 'repeat(5, 1fr)', gridAutoFlow: 'column', gridAutoColumns: 'minmax(12px, 30px)', gap: 4, marginTop: 16 }} role="img" aria-label="Daily presence heatmap">

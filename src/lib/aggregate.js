@@ -45,3 +45,5 @@ export function aggregate(rows, { groupBy, metric, agg = 'sum', sort = 'desc', o
 
 export const quarterOf = (iso) => `${iso.slice(0, 4)} Q${Math.floor((Number(iso.slice(5, 7)) - 1) / 3) + 1}`
 export const monthOf = (iso) => iso.slice(0, 7)
+// Aditya: week label for chart grouping; weeks start on Monday, worked out in UTC so the date never shifts.
+export const weekOf = (iso) => { const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return `w/c ${d.toISOString().slice(0, 10)}` }

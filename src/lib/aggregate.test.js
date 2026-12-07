@@ -1,6 +1,6 @@
 // Added for Aditya: guards the aggregation every chart depends on.
 import { describe, expect, it } from 'vitest'
-import { aggregate, quarterOf, sum, distinct } from './aggregate.js'
+import { aggregate, quarterOf, sum, distinct, weekOf } from './aggregate.js'
 
 const rows = [
   { region: 'West', sales: 10, left: true },
@@ -35,5 +35,14 @@ describe('aggregate', () => {
     expect(quarterOf('2017-11-03')).toBe('2017 Q4')
     expect(sum(rows, 'sales')).toBe(145)
     expect(distinct(rows, 'region')).toBe(4)
+  })
+})
+
+// Added for Aditya: week grouping in custom charts starts weeks on Monday.
+describe('weekOf', () => {
+  it('maps a date to the Monday that starts its week', () => {
+    expect(weekOf('2026-10-05')).toBe('w/c 2026-10-05') // Monday
+    expect(weekOf('2026-10-11')).toBe('w/c 2026-10-05') // Sunday
+    expect(weekOf('2026-01-01')).toBe('w/c 2025-12-29') // crosses the year
   })
 })

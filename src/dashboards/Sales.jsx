@@ -24,10 +24,11 @@ const METRICS = [
 
 export default function Sales({ data }) {
   const [f, setF] = useState({ year: 'All', region: 'All', category: 'All', segment: 'All' })
+  const [pick, setPick] = useState(null) // Aditya: filter set by clicking a bar, slice or point in a chart
   const all = data.sales
   const keep = (r, skipYear) => (skipYear || f.year === 'All' || year(r) === f.year) && (f.region === 'All' || r.region === f.region)
-    && (f.category === 'All' || r.category === f.category) && (f.segment === 'All' || r.segment === f.segment)
-  const rows = useMemo(() => all.filter((r) => keep(r)), [all, f]) // eslint-disable-line react-hooks/exhaustive-deps
+    && (f.category === 'All' || r.category === f.category) && (f.segment === 'All' || r.segment === f.segment) && (!pick || pick.match(r))
+  const rows = useMemo(() => all.filter((r) => keep(r)), [all, f, pick]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const k = useMemo(() => {
     const total = sum(rows, 'sales')
@@ -47,7 +48,7 @@ export default function Sales({ data }) {
       byCat: aggregate(rows, { groupBy: 'category', metric: 'sales' }).map((d) => ({ name: d.name, value: sum(rows.filter((r) => r.category === d.name), 'profit') / d.value })).sort((a, b) => b.value - a.value),
       byRegion: aggregate(rows, { groupBy: 'region', metric: 'sales' }),
     }
-  }, [rows, all, f.year]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, all, f.year, pick]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const src = data.sources.sales
   return (
@@ -66,7 +67,7 @@ export default function Sales({ data }) {
       </div>
 
       {/* Aditya: Bento adds drag/resize/hide layout editing and saved views for this tab */}
-      <Bento tab="sales" datasets={['sales']}>
+      <Bento tab="sales" datasets={['sales']} pick={pick} onClearPick={() => setPick(null)}>
         <Tile key="total-revenue" title="Total revenue" tone="hero" className="c2 r2" rows={k.quarters.map((d) => ({ Quarter: d.name, Revenue: +d.value.toFixed(2) }))}>
           <Rings />
           <div className="huge"><CountUp value={k.total} format={money} /></div>
@@ -96,10 +97,10 @@ export default function Sales({ data }) {
           <BarList items={k.byRegion} color="var(--clb)" format={money} />
         </Tile>
 
-        <ChartTile key="sales-segment" id="sales-segment" title="Customer segment" sub="Share of revenue" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'pie', groupBy: 'segment', metric: 'sales' }} height={170} />
-        <ChartTile key="sales-ship" id="sales-ship" title="Ship mode" sub="Revenue by delivery speed" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'hbar', groupBy: 'shipMode', metric: 'sales', palette: 'plum' }} height={170} />
-        <ChartTile key="sales-subcat" id="sales-subcat" title="Top sub-categories" sub="Revenue, top 6" tone="dark" className="c2" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'bar', groupBy: 'subCategory', metric: 'sales', topN: 6, palette: 'plum' }} height={250} />
-        <ChartTile key="sales-states" id="sales-states" title="Top states" sub="Revenue, top 5" className="c2" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'hbar', groupBy: 'state', metric: 'sales', topN: 5, palette: 'plum' }} height={250} />
+        <ChartTile key="sales-segment" id="sales-segment" title="Customer segment" sub="Share of revenue" rows={rows} dims={DIMS} metrics={METRICS} onPick={setPick} defaults={{ type: 'pie', groupBy: 'segment', metric: 'sales' }} height={170} />
+        <ChartTile key="sales-ship" id="sales-ship" title="Ship mode" sub="Revenue by delivery speed" rows={rows} dims={DIMS} metrics={METRICS} onPick={setPick} defaults={{ type: 'hbar', groupBy: 'shipMode', metric: 'sales', palette: 'plum' }} height={170} />
+        <ChartTile key="sales-subcat" id="sales-subcat" title="Top sub-categories" sub="Revenue, top 6" tone="dark" className="c2" rows={rows} dims={DIMS} metrics={METRICS} onPick={setPick} defaults={{ type: 'bar', groupBy: 'subCategory', metric: 'sales', topN: 6, palette: 'plum' }} height={250} />
+        <ChartTile key="sales-states" id="sales-states" title="Top states" sub="Revenue, top 5" className="c2" rows={rows} dims={DIMS} metrics={METRICS} onPick={setPick} defaults={{ type: 'hbar', groupBy: 'state', metric: 'sales', topN: 5, palette: 'plum' }} height={250} />
       </Bento>
     </>
   )

@@ -8,6 +8,7 @@ export default function Tile({ title, sub, tone = '', className = '', rows, cust
   const ref = useRef(null)
   const [open, setOpen] = useState(null) // 'export' | 'customise' | null
   const [status, setStatus] = useState('')
+  const [table, setTable] = useState(false) // Aditya: show the numbers behind the tile instead of its chart
 
   useEffect(() => {
     if (!open) return
@@ -43,6 +44,7 @@ export default function Tile({ title, sub, tone = '', className = '', rows, cust
           {canCopyImage() && <button role="menuitem" className="mi" onClick={run(() => copyImage(ref.current), 'Image copied')}>Copy image</button>}
           {rows?.length > 0 && (<>
             <hr />
+            <button role="menuitem" className="mi" onClick={() => { setTable(!table); setOpen(null) }}>{table ? 'Back to chart' : 'View as table'}</button>
             <button role="menuitem" className="mi" onClick={run(() => exportRows(rows, title, 'csv'))}>Export data as CSV</button>
             <button role="menuitem" className="mi" onClick={run(() => exportRows(rows, title, 'xlsx'))}>Export data as XLSX</button>
           </>)}
@@ -51,7 +53,15 @@ export default function Tile({ title, sub, tone = '', className = '', rows, cust
       )}
       {open === 'customise' && <div className="pop" data-no-export="" style={{ width: 280 }}>{customise}</div>}
       {status && <div role="status" data-no-export="" className="sub" style={{ position: 'absolute', bottom: 8, right: 20 }}>{status}</div>}
-      {children}
+      {table && rows?.length > 0 ? (
+        <div className="tile-table">
+          <table className="tbl">
+            <thead><tr>{Object.keys(rows[0]).map((h) => <th key={h}>{h}</th>)}</tr></thead>
+            <tbody>{rows.slice(0, 500).map((r, i) => <tr key={i}>{Object.values(r).map((v, j) => <td key={j}>{typeof v === 'number' ? v.toLocaleString('en-IN', { maximumFractionDigits: 4 }) : String(v ?? '')}</td>)}</tr>)}</tbody>
+          </table>
+          {rows.length > 500 && <p className="sub">Showing the first 500 of {rows.length.toLocaleString('en-IN')} rows. Export as CSV for all of them.</p>}
+        </div>
+      ) : children}
     </section>
   )
 }

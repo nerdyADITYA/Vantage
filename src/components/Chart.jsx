@@ -16,14 +16,21 @@ const TYPES = [['bar', 'Bar'], ['hbar', 'Rows'], ['line', 'Line'], ['area', 'Are
 // Aditya: axis ticks in Indian units (Cr = crore, L = lakh, K = thousand) instead of US M/K.
 const short = (v) => { const a = Math.abs(v); return a >= 1e7 ? `${+(v / 1e7).toFixed(1)}Cr` : a >= 1e5 ? `${+(v / 1e5).toFixed(1)}L` : a >= 1e3 ? `${+(v / 1e3).toFixed(0)}K` : `${+v.toFixed(2)}` }
 
-function Tip({ active, payload, label, format }) {
+// Aditya: lists every series (a chart can now compare two figures), each in its own format.
+function Tip({ active, payload, label, format, series }) {
   if (!active || !payload?.length) return null
-  return <div className="tt">{label ?? payload[0].name}<b>{format(payload[0].value)}</b></div>
+  if (!series) return <div className="tt">{label ?? payload[0].name}<b>{format(payload[0].value)}</b></div>
+  return <div className="tt">{label}{payload.map((p, i) => <span key={p.dataKey} style={{ display: 'block' }}>{series[i].label}: <b>{series[i].format(p.value)}</b></span>)}</div>
 }
 
-export function ChartView({ type, data, colors, format, labels = true, grid = true, height = 240, yWidth = 140, domain, refY }) {
+// Aditya: `series` ([{ label, format }] x2) draws value and value2 side by side; `onPick(name)` makes marks clickable.
+export function ChartView({ type, data, colors, format, labels = true, grid = true, height = 240, yWidth = 140, domain, refY, series, onPick }) {
   // Added for Aditya: optional y-domain and dashed target line (used by the attendance rate chart).
-  const tip = <Tooltip content={<Tip format={format} />} cursor={{ fill: 'rgba(127,127,127,.12)' }} />
+  const tip = <Tooltip content={<Tip format={format} series={series} />} cursor={{ fill: 'rgba(127,127,127,.12)' }} />
+  const two = !!series && type !== 'pie'
+  const pick = onPick && ((d) => { const n = d?.payload?.name ?? d?.name; if (n != null && n !== 'Other') onPick(n) })
+  const pointer = onPick ? { cursor: 'pointer' } : undefined
+  const legend2 = two && <div className="legend" style={{ marginTop: 6 }}>{series.map((s, i) => <span key={s.label}><i style={{ background: colors[i] }} />{s.label}</span>)}</div>
   const lbl = labels && data.length <= 16
   const axisY = <YAxis tick={TICK} tickFormatter={domain ? format : short} domain={domain} width={domain ? 52 : 44} axisLine={false} tickLine={false} />
   const axisX = <XAxis tick={TICK} axisLine={LINE} dataKey="name" tickLine={false} interval="preserveStartEnd" minTickGap={8} />
@@ -35,7 +42,7 @@ export function ChartView({ type, data, colors, format, labels = true, grid = tr
         <ResponsiveContainer width="100%" height={height}>
           <PieChart>
             {tip}
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="88%" paddingAngle={2} stroke="none" isAnimationActive>
+            <Pie data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="88%" paddingAngle={2} stroke="none" isAnimationActive onClick={pick} style={pointer}>
               {data.map((d, i) => <Cell key={d.name} fill={colors[i % colors.length]} />)}
             </Pie>
           </PieChart>
@@ -48,24 +55,32 @@ export function ChartView({ type, data, colors, format, labels = true, grid = tr
   }
   if (type === 'hbar') {
     return (
-      <ResponsiveContainer width="100%" height={Math.max(height, data.length * 34)}>
+      <div>
+      <ResponsiveContainer width="100%" height={Math.max(height, data.length * (two ? 48 : 34))}>
         <BarChart data={data} layout="vertical" margin={{ right: 56, left: 0 }}>
           {grid && <CartesianGrid horizontal={false} stroke="currentColor" />}
           <XAxis type="number" hide />
           <YAxis type="category" tick={TICK} dataKey="name" width={yWidth} axisLine={false} tickLine={false} />
           {tip}
-          <Bar dataKey="value" fill={colors[0]} radius={[0, 6, 6, 0]} barSize={14}>
+          <Bar dataKey="value" fill={colors[0]} radius={[0, 6, 6, 0]} barSize={14} onClick={pick} style={pointer}>
             {lbl && <LabelList fill="currentColor" dataKey="value" position="right" formatter={format} />}
           </Bar>
+          {two && <Bar dataKey="value2" fill={colors[1]} radius={[0, 6, 6, 0]} barSize={14} onClick={pick} style={pointer}>
+            {lbl && <LabelList fill="currentColor" dataKey="value2" position="right" formatter={series[1].format} />}
+          </Bar>}
         </BarChart>
       </ResponsiveContainer>
+      {legend2}
+      </div>
     )
   }
   if (type === 'line' || type === 'area') {
     const C = type === 'line' ? LineChart : AreaChart
+    const L = type === 'line' ? Line : Area
     return (
+      <div>
       <ResponsiveContainer width="100%" height={height}>
-        <C data={data} margin={{ top: 22, right: 16, left: 0 }}>
+        <C data={data} margin={{ top: 22, right: 16, left: 0 }} onClick={onPick && ((st) => st?.activeLabel != null && onPick(String(st.activeLabel)))} style={pointer}>
           {/* Aditya: when value labels show, inset the end points so their centred labels aren't clipped at the right edge or drawn over the Y axis */}
           {gridEl}{lbl && data.length <= 8 ? <XAxis tick={TICK} axisLine={LINE} dataKey="name" tickLine={false} interval="preserveStartEnd" minTickGap={8} padding={{ left: 28, right: 28 }} /> : axisX}{axisY}
           <Tooltip content={<Tip format={format} />} />
@@ -73,23 +88,33 @@ export function ChartView({ type, data, colors, format, labels = true, grid = tr
           {type === 'line'
             ? <Line type="monotone" dataKey="value" stroke={colors[0]} strokeWidth={3} dot={data.length <= 24 ? { r: 3, fill: colors[0] } : false}>{lbl && data.length <= 8 && <LabelList fill="currentColor" dataKey="value" position="top" formatter={format} />}</Line>
             : <Area type="monotone" dataKey="value" stroke={colors[0]} strokeWidth={3} fill={colors[0]} fillOpacity={0.18}>{lbl && data.length <= 8 && <LabelList fill="currentColor" dataKey="value" position="top" formatter={format} />}</Area>}
+          {two && <L type="monotone" dataKey="value2" stroke={colors[1]} strokeWidth={3} fill={colors[1]} fillOpacity={0.12} dot={type === 'line' && data.length <= 24 ? { r: 3, fill: colors[1] } : false}>{lbl && data.length <= 8 && <LabelList fill="currentColor" dataKey="value2" position="top" formatter={series[1].format} />}</L>}
         </C>
       </ResponsiveContainer>
+      {legend2}
+      </div>
     )
   }
+  const barLabel = (fmt) => ({ x, y, width, value }) => {
+    const s = fmt(value)
+    return <text x={x + width / 2} y={y - 6} textAnchor="middle" className="recharts-text recharts-label">{s.length * 7 > width + 8 && Math.abs(value) >= 1e3 ? short(value) : s}</text>
+  }
   return (
+    <div>
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 22, right: 8, left: 0 }}>
         {gridEl}{axisX}{axisY}{tip}
-        <Bar dataKey="value" fill={colors[0]} radius={[8, 8, 2, 2]} maxBarSize={56}>
+        <Bar dataKey="value" fill={colors[0]} radius={[8, 8, 2, 2]} maxBarSize={56} onClick={pick} style={pointer}>
           {/* Aditya: labels wider than their bar (narrow phones) switch to the short axis form so neighbours don't overlap */}
-          {lbl && <LabelList dataKey="value" content={({ x, y, width, value }) => {
-            const s = format(value)
-            return <text x={x + width / 2} y={y - 6} textAnchor="middle" className="recharts-text recharts-label">{s.length * 7 > width + 8 && Math.abs(value) >= 1e3 ? short(value) : s}</text>
-          }} />}
+          {lbl && <LabelList dataKey="value" content={barLabel(format)} />}
         </Bar>
+        {two && <Bar dataKey="value2" fill={colors[1]} radius={[8, 8, 2, 2]} maxBarSize={56} onClick={pick} style={pointer}>
+          {lbl && <LabelList dataKey="value2" content={barLabel(series[1].format)} />}
+        </Bar>}
       </BarChart>
     </ResponsiveContainer>
+    {legend2}
+    </div>
   )
 }
 
@@ -97,7 +122,9 @@ export function ChartView({ type, data, colors, format, labels = true, grid = tr
  * rows: data rows. dims: [{ key, label, get?, order?, time? }]. metrics: [{ key, label, get?, agg?, format }].
  * defaults: { type, groupBy, metric, agg, topN, sort, palette, labels, grid }.
  */
-export default function ChartTile({ id, title, sub, tone, className, rows, dims, metrics, defaults, height }) {
+// Aditya: onPick({ label, value, match }) reports a clicked bar/slice/point so the page can filter on it;
+// saved settings may also hold a custom title and a second metric (metric2) to compare.
+export default function ChartTile({ id, title, sub, tone, className, rows, dims, metrics, defaults, height, onPick }) {
   const [saved, setSaved] = usePersisted(`vantage:chart:${id}`, {})
   const c = { agg: 'sum', topN: 0, sort: 'desc', palette: 'vivid', labels: true, grid: true, ...defaults, ...saved }
   const dim = dims.find((d) => d.key === c.groupBy) ?? dims[0]
@@ -110,22 +137,32 @@ export default function ChartTile({ id, title, sub, tone, className, rows, dims,
     order: dim.order, sort: dim.time ? 'name' : c.sort, topN: dim.time ? 0 : c.topN, other: c.type === 'pie',
   }), [rows, dim, metric, agg, c.sort, c.topN, c.type])
   const format = agg === 'count' ? (v) => Math.round(v).toLocaleString('en-IN') : metric.format // Aditya: Indian digit grouping for counts
+  const metric2 = c.type !== 'pie' ? metrics.find((m) => m.key === c.metric2 && m.key !== metric.key) : null
+  const agg2 = metric2 ? metric2.agg ?? c.agg : null
+  const format2 = agg2 === 'count' ? (v) => Math.round(v).toLocaleString('en-IN') : metric2?.format
+  const data2 = useMemo(() => {
+    if (!metric2) return data
+    const m = new Map(aggregate(rows, { groupBy: dim.get ?? dim.key, metric: metric2.get ?? metric2.key, agg: agg2, sort: 'none' }).map((d) => [d.name, d.value]))
+    return data.map((d) => ({ ...d, value2: m.get(d.name) ?? 0 }))
+  }, [data, rows, dim, metric2, agg2])
+  const series = metric2 && [{ label: metric.label, format }, { label: metric2.label, format: format2 }]
+  const shownTitle = c.title?.trim() || title
+  const pick = onPick && ((name) => { const get = dim.get ?? ((r) => r[dim.key]); onPick({ label: dim.label, value: name, match: (r) => String(get(r)) === name }) })
   const set = (patch) => setSaved((s) => ({ ...s, ...patch }))
-  const tableRows = data.map((d) => ({ [dim.label]: d.name, [`${metric.label}${agg === 'count' ? ' (count)' : ''}`]: +d.value.toFixed(4) }))
+  const tableRows = data2.map((d) => ({ [dim.label]: d.name, [`${metric.label}${agg === 'count' ? ' (count)' : ''}`]: +d.value.toFixed(4), ...(metric2 && { [metric2.label]: +d.value2.toFixed(4) }) }))
 
   const customise = (
     <div className="form">
+      <label>Title<input value={c.title ?? ''} placeholder={title} maxLength={60} onChange={(e) => set({ title: e.target.value })} /></label>
       <div role="radiogroup" aria-label="Chart type" className="seg">
         {TYPES.map(([t, l]) => <button key={t} role="radio" aria-checked={c.type === t} onClick={() => set({ type: t })}>{l}</button>)}
       </div>
-      <label>Metric<select value={metric.key} onChange={(e) => set({ metric: e.target.value })}>{metrics.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select></label>
       <div className="row2">
         <label>Aggregation<select value={agg} disabled={!!metric.agg} onChange={(e) => set({ agg: e.target.value })}>
           {metric.agg ? <option value={metric.agg}>{metric.agg === 'rate' ? 'Rate' : metric.agg}</option> : [['sum', 'Sum'], ['avg', 'Average'], ['count', 'Count']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select></label>
         <label>Top N<input type="number" min="0" max="50" value={c.topN} disabled={dim.time} onChange={(e) => set({ topN: Math.max(0, Math.min(50, Number(e.target.value) || 0)) })} /></label>
       </div>
-      <label>Group by<select value={dim.key} onChange={(e) => set({ groupBy: e.target.value })}>{dims.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}</select></label>
       <label>Sort<select value={c.sort} disabled={dim.time || !!dim.order} onChange={(e) => set({ sort: e.target.value })}>
         <option value="desc">Highest first</option><option value="asc">Lowest first</option><option value="name">A to Z</option>
       </select></label>
@@ -147,9 +184,22 @@ export default function ChartTile({ id, title, sub, tone, className, rows, dims,
   )
 
   return (
-    <Tile title={title} sub={sub} tone={tone} className={className} rows={tableRows} customise={customise}>
-      <div style={{ marginTop: 14 }}>
-        {data.length ? <ChartView type={c.type} data={data} colors={colors} format={format} labels={c.labels} grid={c.grid} height={height} /> : <p className="sub">No data for these filters.</p>}
+    <Tile title={shownTitle} sub={sub} tone={tone} className={className} rows={tableRows} customise={customise}>
+      {/* Aditya: the main choices sit on the chart as a sentence ("Revenue by State vs Profit") so people can see the
+          chart can be changed; the rest of the options stay behind the sliders button. Left out of exported images. */}
+      <div className="chart-controls" data-no-export="">
+        <select aria-label={`Metric for ${shownTitle}`} value={metric.key} onChange={(e) => set({ metric: e.target.value })}>{metrics.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select>
+        <span>by</span>
+        <select aria-label={`Group ${shownTitle} by`} value={dim.key} onChange={(e) => set({ groupBy: e.target.value })}>{dims.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}</select>
+        {c.type !== 'pie' && (<>
+          <span>vs</span>
+          <select aria-label={`Compare ${shownTitle} with`} value={metric2?.key ?? ''} onChange={(e) => set({ metric2: e.target.value })}>
+            <option value="">—</option>{metrics.filter((m) => m.key !== metric.key).map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+          </select>
+        </>)}
+      </div>
+      <div style={{ marginTop: 10 }}>
+        {data.length ? <ChartView type={c.type} data={data2} colors={colors} format={format} labels={c.labels} grid={c.grid} height={height} series={series} onPick={pick} /> : <p className="sub">No data for these filters.</p>}
       </div>
     </Tile>
   )

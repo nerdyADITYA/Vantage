@@ -30,8 +30,9 @@ const avg = (rows, k) => (rows.length ? sum(rows, k) / rows.length : 0)
 
 export default function Manpower({ data }) {
   const [f, setF] = useState({ department: 'All', jobRole: 'All', gender: 'All' })
+  const [pick, setPick] = useState(null) // Aditya: filter set by clicking a bar, slice or point in a chart
   const all = data.employees
-  const rows = useMemo(() => all.filter((r) => Object.entries(f).every(([k, v]) => v === 'All' || r[k] === v)), [all, f])
+  const rows = useMemo(() => all.filter((r) => Object.entries(f).every(([k, v]) => v === 'All' || r[k] === v) && (!pick || pick.match(r))), [all, f, pick])
 
   const k = useMemo(() => {
     const ot = rows.filter((r) => r.overTime)
@@ -67,7 +68,7 @@ export default function Manpower({ data }) {
       </div>
 
       {/* Aditya: Bento adds drag/resize/hide layout editing and saved views for this tab */}
-      <Bento tab="manpower" datasets={['employees']}>
+      <Bento tab="manpower" datasets={['employees']} pick={pick} onClearPick={() => setPick(null)}>
         {/* Aditya: one row tall (was r2) so the hero no longer stretches into empty space */}
         <Tile key="headcount" title="Headcount" tone="hero" className="c2" rows={k.depts.map((d) => ({ Department: d.name, Employees: d.value }))}>
           <Rings />
@@ -88,7 +89,8 @@ export default function Manpower({ data }) {
 
         <Tile key="attrition" title="Attrition" tone="warm" rows={k.attrByDept.map((d) => ({ Department: d.name, 'Attrition rate': +d.value.toFixed(4) }))}>
           <div className="big"><CountUp value={k.attr * 100} format={(v) => `${v.toFixed(1)}%`} /></div>
-          <div className="sub">{num(rows.filter((r) => r.attrition).length)} people left · by department</div>
+          {/* Aditya: the HR data is one snapshot (no earlier period), so a filtered view is compared with the whole company */}
+          <div className="sub">{num(rows.filter((r) => r.attrition).length)} people left{rows.length < all.length && ` · company-wide ${pct(rate(all))}`} · by department</div>
           <BarList items={k.attrByDept} color="var(--wmb)" format={(v) => pct(v)} />
         </Tile>
 
@@ -109,10 +111,10 @@ export default function Manpower({ data }) {
           </div>
         </Tile>
 
-        <ChartTile key="mp-satisfaction" id="mp-satisfaction" title="Job satisfaction" sub="Employees per score" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'bar', groupBy: 'satisfaction', metric: 'headcount', palette: 'plum' }} height={180} />
-        <ChartTile key="mp-roles" id="mp-roles" title="Job roles" sub="Headcount by role" className="c2" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'hbar', groupBy: 'jobRole', metric: 'headcount', palette: 'plum' }} height={250} />
+        <ChartTile key="mp-satisfaction" id="mp-satisfaction" title="Job satisfaction" sub="Employees per score" rows={rows} dims={DIMS} metrics={METRICS} onPick={setPick} defaults={{ type: 'bar', groupBy: 'satisfaction', metric: 'headcount', palette: 'plum' }} height={180} />
+        <ChartTile key="mp-roles" id="mp-roles" title="Job roles" sub="Headcount by role" className="c2" rows={rows} dims={DIMS} metrics={METRICS} onPick={setPick} defaults={{ type: 'hbar', groupBy: 'jobRole', metric: 'headcount', palette: 'plum' }} height={250} />
         {/* Aditya: full width fills the gap left by the one-row hero */}
-        <ChartTile key="mp-age" id="mp-age" title="Age distribution" sub="Employees per age band" tone="dark" className="full" rows={rows} dims={DIMS} metrics={METRICS} defaults={{ type: 'bar', groupBy: 'ageBand', metric: 'headcount', palette: 'plum' }} height={250} />
+        <ChartTile key="mp-age" id="mp-age" title="Age distribution" sub="Employees per age band" tone="dark" className="full" rows={rows} dims={DIMS} metrics={METRICS} onPick={setPick} defaults={{ type: 'bar', groupBy: 'ageBand', metric: 'headcount', palette: 'plum' }} height={250} />
       </Bento>
     </>
   )
