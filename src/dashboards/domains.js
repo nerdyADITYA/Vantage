@@ -28,7 +28,7 @@ const TIME = [
 ]
 
 // Each domain: label (tab), title, dataset, noun (what one row is), date (column or null), filters [key, label, all],
-// dims / metrics (ChartTile shape), hero { title, value, format, series, upIsGood, words: [rise, fall] (Aditya: says what the badge's change means), stats }, tiles (two BarList tiles),
+// dims / metrics (ChartTile shape), hero { title, value, format, series, upIsGood (Aditya: null = neutral badge), words: [rise, fall] (Aditya: says what the badge's change means), stats }, tiles (two BarList tiles),
 // charts (ChartTile props) and insights(rows) → sentences.
 export const DOMAINS = {
   finance: {
@@ -188,7 +188,7 @@ export const DOMAINS = {
     metrics: [{ ...count, label: 'Admissions' }, { key: 'bill', label: 'Billing', format: money }, { key: 'avgBill', label: 'Average bill', get: (r) => r.bill, agg: 'avg', format: money },
       { key: 'lengthOfStay', label: 'Length of stay', agg: 'avg', format: (v) => `${dec(v)} days` }, { key: 'readmitted', label: 'Readmission rate', agg: 'rate', format: (v) => pct(v) }],
     hero: {
-      title: 'Admissions', value: (rows) => rows.length, format: num, series: { metric: null, agg: 'count' }, words: ['more admissions', 'fewer admissions'],
+      title: 'Admissions', value: (rows) => rows.length, format: num, series: { metric: null, agg: 'count' }, upIsGood: null, words: ['more admissions', 'fewer admissions'], // Aditya: neither good nor bad, so the badge is neutral
       stats: (rows) => [['Avg stay', `${dec(avg(rows, 'lengthOfStay'))} days`], ['Billing', money(sum(rows, 'bill'))], ['Readmitted', pct(share(rows.filter((r) => r.readmitted).length, rows.length))]],
     },
     tiles: [
@@ -250,7 +250,8 @@ export const DOMAINS = {
     insights(rows) {
       const out = [], bands = aggregate(rows, { groupBy: (r) => attendanceBand(r.attendance), metric: 'passed', agg: 'rate' })
       const hi = bands.find((d) => d.name === BANDS[3]), lo = bands.find((d) => d.name === BANDS[0])
-      if (hi && lo) out.push(`Students attending ${BANDS[3]} of classes pass ${pct(hi.value, 0)} of the time, against ${pct(lo.value, 0)} below 60%.`)
+      // Aditya: one decimal, so 99.6% isn't rounded up to 100%
+      if (hi && lo) out.push(`Students attending ${BANDS[3]} of classes pass ${pct(hi.value)} of the time, against ${pct(lo.value)} below 60%.`)
       const best = aggregate(rows, { groupBy: 'programme', metric: 'score', agg: 'avg' })
       if (best.length > 1) out.push(`${best[0].name} has the highest average score (${dec(best[0].value)}); ${best[best.length - 1].name} the lowest (${dec(best[best.length - 1].value)}).`)
       const owed = aggregate(rows, { groupBy: 'campus', metric: (r) => r.feesDue - r.feesPaid })[0]

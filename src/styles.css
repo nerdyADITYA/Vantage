@@ -23,7 +23,8 @@ button, input, select { font: inherit; color: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .app { min-height: 100vh; padding: 20px 32px 48px; }
-.wrap { max-width: 1340px; margin: 0 auto; }
+/* Aditya: was 1340px, which left wide empty margins on 1920px screens; smaller screens are unaffected */
+.wrap { max-width: 1840px; margin: 0 auto; }
 
 /* top bar */
 .topbar { background: var(--sf); border-radius: 99px; padding: 8px 8px 8px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; box-shadow: var(--shadow); }
@@ -202,7 +203,8 @@ button, input, select { font: inherit; color: inherit; }
 .chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 12px; font-weight: 600; opacity: 0.85; }
 .chart-controls select { height: 28px; max-width: 100%; padding: 0 8px; border-radius: 99px; border: 1px solid var(--ln); background: var(--sf); color: var(--ink); font-weight: 700; font-size: 12px; cursor: pointer; }
 .tile.dark .chart-controls select, .tile.hero .chart-controls select { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.25); color: inherit; }
-.tile.dark .chart-controls select option, .tile.hero .chart-controls select option { color: #1c1030; }
+/* Aditya: options use the page's own surface and ink, so the open list is readable in both modes (dark text on the dark tile's grey list was invisible in light mode) */
+.tile.dark .chart-controls select option, .tile.hero .chart-controls select option { background: var(--sf); color: var(--ink); }
 /* Aditya: top-bar Settings menu opens leftwards from the right edge; Reset is marked as destructive */
 .settings { position: relative; }
 .settings .pop { left: auto; right: 0; top: 48px; }
@@ -214,6 +216,8 @@ button, input, select { font: inherit; color: inherit; }
 /* Aditya: profit/loss and growth badges: green up, red down (dark shades keep white text readable) */
 .delta { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; font-weight: 700; font-size: 13px; color: #fff; background: #15803d; }
 .delta.down { background: #dc2626; }
+/* Aditya: for changes that are neither good nor bad (hospital admissions) */
+.delta.neutral { background: rgba(255, 255, 255, 0.2); }
 /* Aditya: written takeaways above each dashboard's tiles */
 .insights { margin: 0 0 18px; padding: 14px 18px 14px 36px; border-radius: 18px; background: var(--sf); box-shadow: var(--shadow); display: grid; gap: 6px; font-size: 14px; line-height: 1.5; }
 .insights li::marker { color: var(--hero); }

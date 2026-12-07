@@ -34,6 +34,7 @@ export function describe(type, data, format, series) {
 function TrackActive({ into }) { into.current = useActiveTooltipLabel(); return null }
 
 // Aditya: wraps every chart with a screen-reader summary, and lets Enter on a keyboard-focused chart do what a click does.
+// Aditya: `tickFormat` overrides the y-axis labels (a pass-rate trend shows 75% instead of 0.75)
 export function ChartView(props) {
   const active = useRef(null)
   const { type, data, format, series, onPick } = props
@@ -60,7 +61,7 @@ export function FillChart({ min = 190, ...props }) {
 }
 
 // Aditya: `series` ([{ label, format }] x2) draws value and value2 side by side; `onPick(name)` makes marks clickable.
-function ChartBody({ type, data, colors, format, labels = true, grid = true, height = 240, yWidth = 140, domain, refY, series, onPick, track }) {
+function ChartBody({ type, data, colors, format, labels = true, grid = true, height = 240, yWidth = 140, domain, refY, series, onPick, track, tickFormat }) {
   // Added for Aditya: optional y-domain and dashed target line (used by the attendance rate chart).
   const tip = <Tooltip content={<Tip format={format} series={series} />} cursor={{ fill: 'rgba(127,127,127,.12)' }} />
   const two = !!series && type !== 'pie'
@@ -68,7 +69,7 @@ function ChartBody({ type, data, colors, format, labels = true, grid = true, hei
   const pointer = onPick ? { cursor: 'pointer' } : undefined
   const legend2 = two && <div className="legend" style={{ marginTop: 6 }}>{series.map((s, i) => <span key={s.label}><i style={{ background: colors[i] }} />{s.label}</span>)}</div>
   const lbl = labels && data.length <= 16
-  const axisY = <YAxis tick={TICK} tickFormatter={domain ? format : short} domain={domain} width={domain ? 52 : 44} axisLine={false} tickLine={false} />
+  const axisY = <YAxis tick={TICK} tickFormatter={tickFormat ?? (domain ? format : short)} domain={domain} width={domain ? 52 : 44} axisLine={false} tickLine={false} />
   const axisX = <XAxis tick={TICK} axisLine={LINE} dataKey="name" tickLine={false} interval="preserveStartEnd" minTickGap={8} />
   const gridEl = grid && <CartesianGrid vertical={false} stroke="currentColor" />
 

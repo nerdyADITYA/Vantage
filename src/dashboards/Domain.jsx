@@ -65,12 +65,12 @@ function DomainView({ domain, cfg, all, src }) {
           {k.delta != null && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', fontSize: 15 }}>
               {/* Aditya: the arrow is the direction, the colour whether that's good, and the words say which (▲ 0.2% more spend) */}
-              <span className={`delta ${good ? 'up' : 'down'}`} style={{ fontSize: 15 }}>{k.delta >= 0 ? '▲' : '▼'} {h.points ? `${(Math.abs(k.delta) * 100).toFixed(1)} pts` : pct(Math.abs(k.delta))}{h.words && ` ${h.words[k.delta >= 0 ? 0 : 1]}`}</span>
+              <span className={`delta ${h.upIsGood === null ? 'neutral' : good ? 'up' : 'down'}`} style={{ fontSize: 15 }}>{k.delta >= 0 ? '▲' : '▼'} {h.points ? `${(Math.abs(k.delta) * 100).toFixed(1)} pts` : pct(Math.abs(k.delta))}{h.words && ` ${h.words[k.delta >= 0 ? 0 : 1]}`}</span>
               <span style={{ opacity: 0.85 }}>in {k.last.name} vs {k.prev.name}</span>
             </div>
           )}
           {/* Aditya: the trend chart fills the card's spare height instead of leaving a gap above the stat boxes */}
-          {k.series.length > 0 && <FillChart type={h.series.type ?? 'area'} data={k.series} colors={['#ffffff']} format={h.format} labels={false} grid={false} />}
+          {k.series.length > 0 && <FillChart type={h.series.type ?? 'area'} data={k.series} colors={['#ffffff']} format={h.format} labels={false} grid={false} tickFormat={h.points ? (v) => pct(v, 0) : undefined} />}
           <div className="stat-boxes" style={{ marginTop: 18 }}>
             {h.stats(rows).map(([label, value]) => <div key={label}><small>{label}</small><b>{value}</b></div>)}
           </div>
