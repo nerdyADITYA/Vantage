@@ -1,0 +1,143 @@
+/* Added for Aditya: Plum Bento theme and layout (DEVELOPMENT_PLAN.md §4.7). Light/dark swap via data-theme on <html>. */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f1eef6; --sf: #ffffff; --ink: #1a1030; --mu: #5b5670; --ln: rgba(26, 16, 48, 0.12); --hov: #f3f0f9;
+  --in: rgba(255, 255, 255, 0.6); --trk: rgba(0, 0, 0, 0.08); --grid: #e7e7e7; --axis: #c2c2c2;
+  --hero: #5b21b6; --wm: #fff1c2; --wmi: #422006; --wmb: #b45309; --cl: #ede4ff; --cli: #2e1065; --clb: #6d28d9; --dk: #1c1030;
+  --shadow: 0 1px 2px rgba(21, 20, 43, 0.06);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e0918; --sf: #1a1229; --ink: #f1ecfa; --mu: #b3a9c9; --ln: rgba(255, 255, 255, 0.14); --hov: #261a3a;
+  --in: rgba(255, 255, 255, 0.07); --trk: rgba(255, 255, 255, 0.12); --grid: #303030; --axis: #474747;
+  --hero: #6d28d9; --wm: #3a2a0c; --wmi: #fde9b0; --wmb: #f59e0b; --cl: #2b1a4d; --cli: #e9ddff; --clb: #a78bfa; --dk: #231638;
+  --shadow: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Manrope Variable', Manrope, system-ui, sans-serif; transition: background 0.3s, color 0.3s; }
+a { color: var(--clb); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--clb); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.app { min-height: 100vh; padding: 20px 32px 48px; }
+.wrap { max-width: 1340px; margin: 0 auto; }
+
+/* top bar */
+.topbar { background: var(--sf); border-radius: 99px; padding: 8px 8px 8px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; box-shadow: var(--shadow); }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto; justify-content: center; }
+.tab { padding: 9px 16px; border-radius: 99px; color: var(--mu); text-decoration: none; font-weight: 700; font-size: 14px; }
+.tab:hover { background: var(--hov); color: var(--ink); }
+.tab[aria-current='page'] { background: var(--ink); color: var(--sf); }
+.mode { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--bg); }
+.mode button { height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: transparent; color: var(--mu); font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.mode button[aria-pressed='true'] { background: var(--hero); color: #fff; }
+.btn { height: 40px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--hero); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.btn.ghost { background: var(--sf); color: var(--ink); border: 1px solid var(--ln); }
+.btn.ink { background: var(--ink); color: var(--sf); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* page head + filters */
+.pagehead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 34px; }
+.pagehead h1 { margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; }
+.pagehead p { margin: 10px 0 0; font-size: 15px; color: var(--mu); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip-select { height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--ln); background: var(--sf); color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--cl); color: var(--cli); }
+
+/* bento grid + tiles */
+.bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+.c2 { grid-column: span 2; } .r2 { grid-row: span 2; } .full { grid-column: 1 / -1; }
+.tile { border-radius: 24px; padding: 24px; min-width: 0; position: relative; background: var(--sf); box-shadow: var(--shadow); }
+.tile.hero { background: var(--hero); color: #fff; overflow: hidden; display: flex; flex-direction: column; }
+.tile.warm { background: var(--wm); color: var(--wmi); }
+.tile.cool { background: var(--cl); color: var(--cli); }
+.tile.dark { background: var(--dk); color: #fff; color-scheme: dark; }
+.tile-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.k { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; }
+.sub { font-size: 13px; margin-top: 4px; opacity: 0.85; }
+.tile:not(.hero):not(.warm):not(.cool):not(.dark) .sub { color: var(--mu); opacity: 1; }
+.big { font-size: 48px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin: 14px 0 6px; }
+.huge { font-size: clamp(56px, 7vw, 104px); font-weight: 800; letter-spacing: -0.05em; line-height: 1; margin: 18px 0 8px; }
+.hero-rings { position: absolute; right: -90px; top: -90px; pointer-events: none; }
+.stat-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
+.stat-boxes div { background: rgba(255, 255, 255, 0.12); border-radius: 16px; padding: 14px; }
+.stat-boxes small { display: block; font-size: 12px; opacity: 0.8; }
+.stat-boxes b { display: block; font-size: 24px; font-weight: 800; margin-top: 4px; }
+.icon-btn { width: 32px; height: 32px; border-radius: 99px; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; background: var(--trk); color: inherit; flex: none; }
+.tile.hero .icon-btn, .tile.dark .icon-btn { background: rgba(255, 255, 255, 0.12); }
+.icon-btn[aria-expanded='true'] { background: var(--hero); color: #fff; }
+
+/* bar lists */
+.bars { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; font-size: 13px; }
+.bars .row { display: flex; justify-content: space-between; margin-bottom: 5px; gap: 8px; }
+.trk { height: 8px; border-radius: 99px; overflow: hidden; background: var(--trk); }
+.trk i { display: block; height: 100%; border-radius: 99px; transform-origin: left; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; margin-top: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+/* popovers (customise, export) */
+.pop { position: absolute; top: 64px; right: 20px; z-index: 20; width: 250px; background: var(--sf); color: var(--ink); border: 1px solid var(--ln); border-radius: 16px; box-shadow: 0 12px 32px rgba(26, 16, 48, 0.22); padding: 8px; color-scheme: inherit; }
+.pop .mi { display: flex; width: 100%; padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-weight: 600; font-size: 14px; cursor: pointer; text-align: left; }
+.pop .mi:hover { background: var(--hov); }
+.pop hr { border: 0; height: 1px; background: var(--ln); margin: 6px 4px; }
+.pop .note { font-size: 11px; color: var(--mu); margin: 6px 12px 4px; }
+.form { display: flex; flex-direction: column; gap: 12px; padding: 8px; font-size: 12px; color: var(--mu); }
+.form label { display: flex; flex-direction: column; gap: 4px; }
+.form select, .form input[type='number'] { height: 34px; border: 1px solid var(--ln); border-radius: 10px; padding: 0 8px; background: var(--sf); color: var(--ink); font-weight: 600; font-size: 13px; }
+.form .row2 { display: flex; gap: 8px; } .form .row2 > * { flex: 1; }
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--bg); }
+.seg button { flex: 1; height: 30px; border: 0; border-radius: 99px; background: transparent; color: var(--mu); font-weight: 700; font-size: 12px; cursor: pointer; }
+.seg button[aria-checked='true'] { background: var(--hero); color: #fff; }
+.checks { display: flex; gap: 12px; color: var(--ink); font-size: 13px; }
+.checks label { flex-direction: row; align-items: center; gap: 6px; }
+.swatches { display: flex; gap: 6px; }
+.swatches button { display: flex; gap: 2px; padding: 5px; border-radius: 10px; border: 1px solid var(--ln); background: var(--sf); cursor: pointer; }
+.swatches button[aria-checked='true'] { border: 2px solid var(--hero); }
+.swatches i { width: 10px; height: 16px; border-radius: 2px; }
+
+/* table */
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th { text-align: left; font-size: 12px; color: var(--mu); font-weight: 700; padding: 8px 6px; border-bottom: 1px solid var(--ln); }
+.tbl td { padding: 7px 6px; border-bottom: 1px solid var(--ln); }
+.tbl select { height: 32px; border-radius: 10px; border: 1px solid var(--ln); background: var(--sf); color: var(--ink); font-weight: 600; font-size: 13px; padding: 0 8px; }
+.scroll-x { overflow-x: auto; }
+
+/* recharts text follows the theme */
+/* Aditya: axis ticks are drawn with fill="currentColor" (Chart.jsx), so their colour is set via `color`; this also survives image export. */
+.recharts-text { font-size: 12px; }
+.recharts-cartesian-axis-tick-value { color: var(--mu); }
+.tile.dark .recharts-cartesian-axis-tick-value, .tile.hero .recharts-cartesian-axis-tick-value { color: rgba(255, 255, 255, 0.8); }
+.recharts-label-list .recharts-text, .recharts-label { fill: currentColor !important; font-weight: 700; }
+.recharts-tooltip-wrapper .tt { background: var(--ink); color: var(--sf); border-radius: 10px; padding: 8px 10px; font-size: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2); }
+.tt b { display: block; font-size: 14px; }
+.recharts-surface:focus { outline: none; }
+
+/* loader + footer */
+.loader { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: var(--mu); font-weight: 700; }
+.loader .bar { width: 180px; height: 6px; border-radius: 99px; background: var(--trk); overflow: hidden; }
+.loader .bar i { display: block; height: 100%; width: 40%; background: var(--hero); border-radius: 99px; }
+.foot { margin-top: 28px; font-size: 13px; color: var(--mu); display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; }
+.error { padding: 14px 16px; border-radius: 14px; background: #fde2e1; color: #7a1414; font-size: 14px; }
+
+@media (max-width: 900px) {
+  .app { padding: 12px 12px 32px; }
+  .topbar { border-radius: 24px; }
+  .bento { grid-template-columns: 1fr; }
+  .c2, .r2 { grid-column: auto; grid-row: auto; }
+  .pagehead h1 { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Added for Aditya: Recharts grid/axis colours follow the theme (CSS beats the SVG attributes Recharts sets). */
+/* Aditya: grid and axis lines are stroked with currentColor (Chart.jsx), so set `color` here; it survives image export. */
+.recharts-cartesian-grid line { color: var(--grid); }
+.recharts-cartesian-axis-line { color: var(--axis); }
+.tile.dark .recharts-cartesian-grid line, .tile.hero .recharts-cartesian-grid line { color: rgba(255, 255, 255, 0.12); }
+.tile.dark .recharts-cartesian-axis-line, .tile.hero .recharts-cartesian-axis-line { color: rgba(255, 255, 255, 0.3); }
+.tile.dark .legend, .tile.hero .legend { color: rgba(255, 255, 255, 0.85); }
+.legend b { font-weight: 800; margin-left: 2px; }

@@ -1,0 +1,5 @@
+# Added for Aditya: keep installs, builds and raw downloaded datasets out of version control.
+node_modules
+dist
+data-raw
+*.local
