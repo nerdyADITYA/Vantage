@@ -1,6 +1,6 @@
 // Added for Aditya: checks the import boundary's type guessing and cell conversion.
 import { describe, expect, it } from 'vitest'
-import { coerce, inferType, parseDate } from './files.js'
+import { coerce, combineFiles, inferType, parseDate } from './files.js'
 
 describe('inferType', () => {
   it('detects numbers, dates and text', () => {
@@ -55,5 +55,19 @@ describe('numbers typed in a CSV', () => {
     expect(coerce('-2,500', 'number')).toBe(-2500)
     expect(inferType(['1,23,456', '₹500', '7'])).toBe('number')
     expect(coerce('Pune', 'number')).toBe(null)
+  })
+})
+
+// Aditya: importing several files at once
+describe('combineFiles', () => {
+  const a = { name: 'jan.csv', sheets: [{ name: 'Sheet1', rows: [{ x: 1 }] }] }
+  const b = { name: 'feb.xlsx', sheets: [{ name: 'Data', rows: [{ x: 2 }, { y: 3 }] }] }
+  it('leaves a single file as it is', () => expect(combineFiles([a])).toEqual({ name: 'jan.csv', sheets: a.sheets }))
+  it('puts a combined sheet first, then each file sheet', () => {
+    const c = combineFiles([a, b])
+    expect(c.name).toBe('2 files (jan.csv, feb.xlsx)')
+    expect(c.sheets.map((s) => s.name)).toEqual(['All files combined', 'jan.csv · Sheet1', 'feb.xlsx · Data'])
+    expect(c.sheets[0].rows).toEqual([{ x: 1 }, { x: 2 }, { y: 3 }])
+    expect(c.sheets[0].truncated).toBe(false)
   })
 })

@@ -1,8 +1,9 @@
 // Added for Aditya: Chart builder — import an Excel/CSV file, then either chart it freely or map it onto
 // one of the built-in dashboards. Everything stays in this browser (IndexedDB).
 import { useMemo, useRef, useState } from 'react'
-import { ACCEPT, coerce, downloadTemplate, inferType, matchColumn, parseSpreadsheet } from '../lib/files.js'
-import { num } from '../lib/format.js'
+import { ACCEPT, coerce, combineFiles, downloadTemplate, inferType, matchColumn, parseSpreadsheet } from '../lib/files.js'
+import { usePersisted } from '../lib/prefs.js'
+import { locale, num } from '../lib/format.js'
 import { monthOf, quarterOf, weekOf } from '../lib/aggregate.js'
 import { SCHEMAS } from '../store.jsx'
 import Tile from '../components/Tile.jsx'
@@ -12,7 +13,7 @@ import { Upload } from '../components/Icons.jsx'
 
 // Aditya: date grouping for custom charts (dates are YYYY-MM-DD strings).
 const DATE_GROUPS = [['month', monthOf], ['day', (iso) => iso.slice(0, 10)], ['week', weekOf], ['quarter', quarterOf], ['year', (iso) => iso.slice(0, 4)]]
-const fmtNum = (v) => (Math.abs(v) >= 1000 ? num(v) : +v.toFixed(2)).toLocaleString('en-IN') // Aditya: Indian digit grouping
+const fmtNum = (v) => (Math.abs(v) >= 1000 ? num(v) : +v.toFixed(2)).toLocaleString(locale()) // Aditya: grouping follows the Settings number system
 
 export default function Builder({ data }) {
   const input = useRef(null)
@@ -25,24 +26,34 @@ export default function Builder({ data }) {
   const [busy, setBusy] = useState(false)
   const [over, setOver] = useState(false)
   const [pick, setPick] = useState(null) // Aditya: filter set by clicking a bar, slice or point in a chart
+  // Aditya: column choices from earlier imports ({ [dashboard]: { field: column }, types: { column: type } }), reused when the names match
+  const [remembered, setRemembered] = usePersisted('vantage:mappings', {})
 
   const rows = file?.sheets[sheet]?.rows ?? []
   const columns = useMemo(() => [...new Set(rows.slice(0, 50).flatMap(Object.keys))], [rows])
   const inferred = useMemo(() => Object.fromEntries(columns.map((c) => [c, inferType(rows.map((r) => r[c]))])), [columns, rows])
-  const colType = (c) => types[c] ?? inferred[c]
+  const colType = (c) => types[c] ?? remembered.types?.[c] ?? inferred[c]
   const fields = dest === 'custom' ? [] : SCHEMAS[dest].fields
   // Auto-match each schema field to a file column by key or label, ignoring case and punctuation.
-  const colFor = (key, label) => map[key] ?? matchColumn(columns, key, label) // Aditya: moved to files.js so it can be tested
+  const known = (key) => { const c = remembered[dest]?.[key]; return c && columns.includes(c) ? c : null }
+  const colFor = (key, label) => map[key] ?? known(key) ?? matchColumn(columns, key, label) // Aditya: matchColumn moved to files.js so it can be tested
+  const reused = dest !== 'custom' && fields.some(([key]) => map[key] == null && known(key))
   const missing = fields.filter(([key, label, , req]) => req && !colFor(key, label)).map(([, label]) => label)
   const step = !file ? 1 : msg?.kind === 'ok' ? 3 : 2
 
-  async function open(f) {
-    if (!f) return
+  // Aditya: takes one or more files; several are offered combined as well as one by one
+  async function open(list) {
+    const fs = [...(list ?? [])]
+    if (!fs.length) return
     setBusy(true); setMsg(null)
     try {
-      const sheets = await parseSpreadsheet(f)
-      if (!sheets.length) throw new Error('That file has no rows we could read.')
-      setFile({ name: f.name, sheets }); setSheet(0); setTypes({}); setMap({})
+      const parsed = []
+      for (const f of fs) {
+        const sheets = await parseSpreadsheet(f).catch((e) => { throw new Error(fs.length > 1 ? `${f.name}: ${e.message}` : e.message) })
+        if (sheets.length) parsed.push({ name: f.name, sheets })
+      }
+      if (!parsed.length) throw new Error(fs.length > 1 ? 'None of those files has rows we could read.' : 'That file has no rows we could read.')
+      setFile(combineFiles(parsed)); setSheet(0); setTypes({}); setMap({})
     } catch (e) { setMsg({ kind: 'error', text: e.message }) } finally { setBusy(false); if (input.current) input.current.value = '' }
   }
 
@@ -51,6 +62,7 @@ export default function Builder({ data }) {
       const cols = columns.map((c) => ({ key: c, type: colType(c) }))
       const out = rows.map((r) => Object.fromEntries(cols.map(({ key, type }) => [key, coerce(r[key], type)])))
       await data.setCustom({ name: file.name, columns: cols, rows: out, charts: [`custom-${Date.now()}`] })
+      setRemembered((r) => ({ ...r, types: { ...r.types, ...Object.fromEntries(cols.map((c) => [c.key, c.type])) } }))
       setPick(null) // Aditya: a chart-click filter from the previous file would match nothing in the new one
       setMsg({ kind: 'ok', text: `${num(out.length)} rows from ${file.name} are ready to chart below.` })
     } else {
@@ -59,6 +71,7 @@ export default function Builder({ data }) {
         .filter((r) => req.every((key) => r[key] != null))
       if (!out.length) return setMsg({ kind: 'error', text: 'No row has all the required columns filled in. Check the mapping.' })
       await data.replaceDataset(dest, out, file.name)
+      setRemembered((r) => ({ ...r, [dest]: Object.fromEntries(fields.map(([key, label]) => [key, colFor(key, label)])) }))
       const skipped = rows.length - out.length
       setMsg({ kind: 'ok', text: `${SCHEMAS[dest].label} now shows ${num(out.length)} rows from ${file.name}.${skipped ? ` ${num(skipped)} rows were skipped because a required value was empty.` : ''}` })
     }
@@ -84,26 +97,27 @@ export default function Builder({ data }) {
       </div>
 
       {/* Aditya: Bento adds drag/resize/hide layout editing and saved views for this tab */}
-      <Bento tab="builder" custom pick={pick} onClearPick={() => setPick(null)}>
+      <Bento tab="builder" custom pick={pick} onClearPick={() => setPick(null)} pickRows={pick && custom ? custom.rows.filter(pick.match) : null}>
         <Tile key="import-a-spreadsheet" title="Import a spreadsheet" tone="hero" className="c2">
           <div
             onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
-            onDrop={(e) => { e.preventDefault(); setOver(false); open(e.dataTransfer.files[0]) }}
+            onDrop={(e) => { e.preventDefault(); setOver(false); open(e.dataTransfer.files) }}
             style={{ marginTop: 16, padding: '28px 20px', borderRadius: 18, border: '2px dashed rgba(255,255,255,.5)', background: over ? 'rgba(255,255,255,.14)' : 'transparent', textAlign: 'center' }}
           >
             <Upload />
-            <p style={{ margin: '8px 0 14px', fontSize: 15 }}>{busy ? 'Reading your file…' : file ? `${file.name} · ${num(rows.length)} rows` : 'Drop an .xlsx, .xls or .csv file here'}</p>
-            <input ref={input} type="file" accept={ACCEPT} className="sr-only" id="import-file" onChange={(e) => open(e.target.files[0])} />
-            <label htmlFor="import-file" className="btn ink" style={{ cursor: 'pointer' }}>Choose a file</label>
+            <p style={{ margin: '8px 0 14px', fontSize: 15 }}>{busy ? 'Reading your file…' : file ? `${file.name} · ${num(rows.length)} rows` : 'Drop one or more .xlsx, .xls or .csv files here'}</p>
+            <input ref={input} type="file" accept={ACCEPT} multiple className="sr-only" id="import-file" onChange={(e) => open(e.target.files)} />
+            <label htmlFor="import-file" className="btn ink" style={{ cursor: 'pointer' }}>Choose files</label>
             <p style={{ margin: '12px 0 0', fontSize: 13, opacity: 0.8 }}>Up to 20 MB and 200,000 rows. The first row must hold the column names.</p>
           </div>
           {msg && <p role={msg.kind === 'error' ? 'alert' : 'status'} className={msg.kind === 'error' ? 'error' : ''} style={{ marginTop: 12, fontWeight: 600 }}>{msg.text}</p>}
         </Tile>
 
+        {/* Aditya: one template per dashboard, the extra domains included (their sample rows load on demand) */}
         <Tile key="templates" title="Templates" tone="warm" sub="Fill one in to replace a dashboard's data">
           <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
             {Object.entries(SCHEMAS).map(([k, s]) => (
-              <button key={k} className="btn ghost" style={{ justifyContent: 'flex-start' }} onClick={() => downloadTemplate(s.label, s.fields, data.samples[k]).catch((e) => setMsg({ kind: 'error', text: e.message }))}>{s.label}.xlsx</button>
+              <button key={k} className="btn ghost" style={{ justifyContent: 'flex-start' }} onClick={async () => { try { await downloadTemplate(s.label, s.fields, data.samples[k] ?? await data.load(k)) } catch (e) { setMsg({ kind: 'error', text: e.message }) } }}>{s.label}.xlsx</button>
             ))}
           </div>
         </Tile>
@@ -156,6 +170,7 @@ export default function Builder({ data }) {
                 </table>
               )}
             </div>
+            {reused && <p className="sub">Columns are pre-filled from your last import into {SCHEMAS[dest].label}. Change any that don't fit.</p>}
             {missing.length > 0 && <p className="error">Pick a column for: {missing.join(', ')}.</p>}
             <div style={{ marginTop: 14 }}><button className="btn ink" disabled={!rows.length || missing.length > 0} onClick={apply}>{dest === 'custom' ? 'Build charts' : `Replace ${SCHEMAS[dest].label} data`}</button></div>
           </Tile>

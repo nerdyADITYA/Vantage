@@ -5,8 +5,9 @@ import { get, set } from 'idb-keyval'
 import { usePersisted } from '../lib/prefs.js'
 import { useStaggerIn } from '../lib/motion.jsx'
 import { useData } from '../store.jsx'
-import { exportImage, MAX_BYTES } from '../lib/files.js'
-import { slug } from '../lib/format.js'
+import { exportImage, exportRows, MAX_BYTES } from '../lib/files.js'
+import { RowsTable } from './Tile.jsx'
+import { locale, slug } from '../lib/format.js'
 import { readViewFile, viewFile } from '../lib/views.js'
 
 const SIZES = [['c1', '1'], ['c2', '2'], ['full', 'Full']]
@@ -34,7 +35,8 @@ export function move(order, from, to) {
  * `custom` saves the builder's imported file instead.
  */
 // Aditya: `pick` is the filter set by clicking a chart ({ label, value }); it shows as a chip that `onClearPick` removes.
-export default function Bento({ tab, datasets = [], custom = false, pick, onClearPick, children }) {
+// Aditya: `pickRows` are the records behind that click; "View rows" lists them (drill-down).
+export default function Bento({ tab, datasets = [], custom = false, pick, onClearPick, pickRows, children }) {
   const { data } = useData()
   const grid = useRef(null)
   const [layout, setLayout] = usePersisted(`vantage:layout:${tab}`, null) // { order, size, hidden }
@@ -46,6 +48,8 @@ export default function Bento({ tab, datasets = [], custom = false, pick, onClea
   const [rev, setRev] = useState(0) // bumped after loading a view so charts re-read their saved settings
   const [dragId, setDragId] = useState(null)
   const [msg, setMsg] = useState('')
+  const [drill, setDrill] = useState(false)
+  useEffect(() => setDrill(false), [pick]) // Aditya: a new click starts with the charts, not the old list
   useStaggerIn(grid, rev)
 
   useEffect(() => { get(`vantage:views:${tab}`).then((v) => setViews(v ?? [])).catch(() => {}) }, [tab])
@@ -157,6 +161,7 @@ export default function Bento({ tab, datasets = [], custom = false, pick, onClea
         </details>
         <input ref={fileInput} type="file" accept=".json,application/json" className="sr-only" aria-label="View file" onChange={(e) => loadViewFile(e.target.files[0])} />
         {pick && <button className="btn sm pick-chip" onClick={onClearPick} aria-label={`Clear filter ${pick.label} = ${pick.value}`}>Filtered: {pick.label} = {pick.value} <span aria-hidden="true">✕</span></button>}
+        {pick && pickRows && <button className="btn ghost sm" aria-expanded={drill} onClick={() => setDrill(!drill)}>{drill ? 'Hide rows' : `View ${pickRows.length.toLocaleString(locale())} rows`}</button>}
         {msg && <span role="status" className="sub">{msg}</span>}
       </div>
 
@@ -166,6 +171,19 @@ export default function Bento({ tab, datasets = [], custom = false, pick, onClea
           {hidden.map((id) => <button key={id} className="btn ghost sm" onClick={() => update({ hidden: hidden.filter((h) => h !== id) })}>＋ {byId[id].props.title}</button>)}
           <button className="btn ghost sm" style={{ marginLeft: 'auto' }} onClick={() => setLayout(null)}>Reset layout</button>
         </div>
+      )}
+
+      {drill && pick && pickRows && (
+        <section className="tile drill" aria-label={`Rows where ${pick.label} is ${pick.value}`} data-no-export="">
+          <div className="tile-head">
+            <div><h2 className="k" style={{ margin: 0 }}>Rows where {pick.label} = {pick.value}</h2><div className="sub">{pickRows.length.toLocaleString(locale())} records behind the chart you clicked, with the page filters applied</div></div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button className="btn ghost sm" onClick={() => exportRows(pickRows, `${tab} ${pick.label} ${pick.value}`, 'csv').catch((e) => flash(`Export failed: ${e.message}`, 6000))}>Export CSV</button>
+              <button className="btn ghost sm" onClick={() => setDrill(false)}>Close</button>
+            </div>
+          </div>
+          <RowsTable rows={pickRows} />
+        </section>
       )}
 
       <div className={`bento${editing ? ' editing' : ''}`} ref={grid}>

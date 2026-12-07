@@ -4,6 +4,7 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import * as XLSX from 'xlsx'
+import { generateDomains } from './domains.mjs' // Aditya: extra domain dashboards (seeded sample data)
 
 XLSX.set_fs(fs)
 const RAW = 'data-raw'
@@ -193,5 +194,8 @@ function generateSales() {
   write('attendance.json', rows)
   sources.attendance = { name: 'Generated daily attendance log', kind: 'synthetic', note: 'One record per department per working day for the IBM employees, Jun–Nov 2026.' }
 }
+
+// Aditya: finance, inventory, marketing, support, healthcare and education sample data (see domains.mjs)
+for (const [name, { rows, source }] of Object.entries(generateDomains({ rng, pick, round2 }))) { write(`${name}.json`, rows); sources[name] = source }
 
 write('sources.json', sources)

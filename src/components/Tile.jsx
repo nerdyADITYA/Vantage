@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { canCopyImage, copyImage, exportImage, exportRows } from '../lib/files.js'
 import { Download, Sliders } from './Icons.jsx'
+import { locale } from '../lib/format.js'
 
 export default function Tile({ title, sub, tone = '', className = '', rows, customise, children, style }) {
   const ref = useRef(null)
@@ -54,16 +55,31 @@ export default function Tile({ title, sub, tone = '', className = '', rows, cust
       {open === 'customise' && <div className="pop" data-no-export="" style={{ width: 280 }}>{customise}</div>}
       {status && <div role="status" data-no-export="" className="sub" style={{ position: 'absolute', bottom: 8, right: 20 }}>{status}</div>}
       {table && rows?.length > 0 ? (
-        <div className="tile-table">
-          <table className="tbl">
-            <thead><tr>{Object.keys(rows[0]).map((h) => <th key={h}>{h}</th>)}</tr></thead>
-            <tbody>{rows.slice(0, 500).map((r, i) => <tr key={i}>{Object.values(r).map((v, j) => <td key={j}>{typeof v === 'number' ? v.toLocaleString('en-IN', { maximumFractionDigits: 4 }) : String(v ?? '')}</td>)}</tr>)}</tbody>
-          </table>
-          {rows.length > 500 && <p className="sub">Showing the first 500 of {rows.length.toLocaleString('en-IN')} rows. Export as CSV for all of them.</p>}
-        </div>
+        <RowsTable rows={rows} />
       ) : children}
     </section>
   )
+}
+
+// Aditya: the numbers-as-a-table view, shared by "View as table" and the chart drill-down list (first 500 rows).
+export function RowsTable({ rows, limit = 500 }) {
+  const cols = [...new Set(rows.slice(0, 50).flatMap(Object.keys))]
+  const cell = (v) => (typeof v === 'number' ? v.toLocaleString(locale(), { maximumFractionDigits: 4 }) : v != null && typeof v === 'object' ? JSON.stringify(v) : String(v ?? ''))
+  return (
+    <div className="tile-table">
+      <table className="tbl">
+        <thead><tr>{cols.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+        <tbody>{rows.slice(0, limit).map((r, i) => <tr key={i}>{cols.map((c) => <td key={c}>{cell(r[c])}</td>)}</tr>)}</tbody>
+      </table>
+      {rows.length > limit && <p className="sub">Showing the first {limit} of {rows.length.toLocaleString(locale())} rows. Export as CSV for all of them.</p>}
+    </div>
+  )
+}
+
+// Aditya: the written takeaways above each dashboard
+export function Insights({ items }) {
+  if (!items.length) return null
+  return <ul className="insights" aria-label="Key takeaways">{items.map((t) => <li key={t}>{t}</li>)}</ul>
 }
 
 /** Horizontal bar list used inside warm / cool tiles. */

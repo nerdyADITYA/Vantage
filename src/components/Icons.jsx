@@ -16,5 +16,3 @@ export const Rings = () => (
 export const Logo = () => (
   <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="15" fill="var(--hero)" style={{ fill: 'var(--hero)' }} /><path d="M9 10.5l6 10 6-10" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
 )
-// Aditya: circular-arrow icon for the top bar's "Reset" button
-export const Refresh = () => <svg {...P}><path d="M13.5 8A5.5 5.5 0 113 5M3 1.5V5h3.5" /></svg>

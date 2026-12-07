@@ -1,6 +1,7 @@
 // Added for Aditya: everything that crosses the browser's file boundary — image export, data export,
 // spreadsheet import (validated here, parsed in a worker) and generated templates.
-import { toBlob, toCanvas, toPng } from 'html-to-image' // Aditya: toCanvas replaces toJpeg for the JPG fix below
+// Aditya: html-to-image is loaded on first export instead of with every page (smaller first load)
+const h2i = () => import('html-to-image')
 import { slug } from './format.js'
 
 export const ACCEPT = '.xlsx,.xls,.csv'
@@ -23,6 +24,7 @@ const imageOptions = (node, background) => ({
 })
 
 export async function exportImage(node, format, name) {
+  const { toCanvas, toPng } = await h2i() // Aditya: toCanvas replaces toJpeg for the JPG fix below
   if (format !== 'jpg') return save(await toPng(node, imageOptions(node)), `${slug(name)}.${format}`)
   // Aditya: JPG has no transparency, so draw the tile onto the page colour. Passing that colour as html-to-image's
   // backgroundColor painted over the tile itself (the purple hero card came out black).
@@ -40,7 +42,7 @@ export const canCopyImage = () => typeof ClipboardItem !== 'undefined' && !!navi
 // Aditya: write to the clipboard straight away with a promise of the PNG. Rendering first and writing after meant the
 // click's permission could expire (Chrome ~5 s) or be refused outright (Safari), failing with "Write permission denied".
 export async function copyImage(node) {
-  const png = toBlob(node, imageOptions(node)).then((b) => b ?? Promise.reject(new Error('Could not render the image.')))
+  const png = h2i().then(({ toBlob }) => toBlob(node, imageOptions(node))).then((b) => b ?? Promise.reject(new Error('Could not render the image.')))
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
   } catch (e) {
@@ -130,4 +132,16 @@ export const matchColumn = (columns, key, label) => columns.find((c) => norm(c) 
 export async function downloadTemplate(name, columns, sampleRows) {
   const rows = sampleRows.slice(0, 5).map((r) => Object.fromEntries(columns.map(([key, label]) => [label, r[key] ?? ''])))
   await exportRows(rows.length ? rows : [Object.fromEntries(columns.map(([, label]) => [label, '']))], `${name} template`, 'xlsx')
+}
+
+/**
+ * Aditya: several imported files become one list of sheets: each file's sheets (named "file · sheet"), plus, first,
+ * "All files combined" with every row from every sheet (columns are the union), capped at MAX_ROWS.
+ */
+export function combineFiles(files) {
+  if (files.length === 1) return { name: files[0].name, sheets: files[0].sheets }
+  const sheets = files.flatMap((f) => f.sheets.map((s) => ({ ...s, name: `${f.name} · ${s.name}` })))
+  const rows = sheets.flatMap((s) => s.rows)
+  const combined = { name: 'All files combined', rows: rows.slice(0, MAX_ROWS), truncated: rows.length > MAX_ROWS || sheets.some((s) => s.truncated) }
+  return { name: `${files.length} files (${files.map((f) => f.name).join(', ')})`, sheets: [combined, ...sheets] }
 }

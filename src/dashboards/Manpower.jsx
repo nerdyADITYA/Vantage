@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import { aggregate, sum } from '../lib/aggregate.js'
 import { dec, money, num, pct } from '../lib/format.js'
 import { CountUp } from '../lib/motion.jsx'
-import Tile, { BarList } from '../components/Tile.jsx'
+import Tile, { BarList, Insights } from '../components/Tile.jsx'
+import { manpowerInsights } from '../lib/insights.js'
 import Bento from '../components/Layout.jsx'
 import ChartTile from '../components/Chart.jsx'
 import Filter, { uniq } from '../components/Filters.jsx'
@@ -67,8 +68,9 @@ export default function Manpower({ data }) {
         </div>
       </div>
 
+      <Insights items={manpowerInsights({ ...k, companyAttr: rows.length < all.length ? rate(all) : null })} />
       {/* Aditya: Bento adds drag/resize/hide layout editing and saved views for this tab */}
-      <Bento tab="manpower" datasets={['employees']} pick={pick} onClearPick={() => setPick(null)}>
+      <Bento tab="manpower" datasets={['employees']} pick={pick} onClearPick={() => setPick(null)} pickRows={rows}>
         {/* Aditya: one row tall (was r2) so the hero no longer stretches into empty space */}
         <Tile key="headcount" title="Headcount" tone="hero" className="c2" rows={k.depts.map((d) => ({ Department: d.name, Employees: d.value }))}>
           <Rings />

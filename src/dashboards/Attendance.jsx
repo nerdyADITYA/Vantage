@@ -1,12 +1,13 @@
 // Added for Aditya: Attendance dashboard — daily log (synthetic) plus UCI absence records — in the Plum Bento layout.
 import { useMemo, useState } from 'react'
-import { aggregate, monthOf, sum } from '../lib/aggregate.js'
+import { aggregate, inRange, monthOf, sum } from '../lib/aggregate.js'
 import { dec, num, pct } from '../lib/format.js'
 import { CountUp } from '../lib/motion.jsx'
-import Tile, { BarList } from '../components/Tile.jsx'
+import Tile, { BarList, Insights } from '../components/Tile.jsx'
+import { attendanceInsights } from '../lib/insights.js'
 import Bento from '../components/Layout.jsx'
 import ChartTile, { ChartView } from '../components/Chart.jsx'
-import Filter, { uniq } from '../components/Filters.jsx'
+import Filter, { DateRange, uniq } from '../components/Filters.jsx'
 import { Rings } from '../components/Icons.jsx'
 import { PALETTES, useTheme } from '../store.jsx'
 
@@ -31,9 +32,11 @@ export default function Attendance({ data }) {
   const [f, setF] = useState({ month: months[months.length - 1] ?? 'All', department: 'All' })
   const theme = useTheme()
   const [pick, setPick] = useState(null) // Aditya: filter set by clicking a bar, slice or point in a chart
+  const [range, setRange] = useState({}) // Aditya: date range filter, applied together with the month filter
+  const days = useMemo(() => uniq(all, (r) => r.date), [all])
   const absences = useMemo(() => (pick ? data.absences.filter(pick.match) : data.absences), [data.absences, pick])
   const inDept = useMemo(() => all.filter((r) => f.department === 'All' || r.department === f.department), [all, f.department])
-  const rows = useMemo(() => inDept.filter((r) => f.month === 'All' || monthOf(r.date) === f.month), [inDept, f.month])
+  const rows = useMemo(() => inDept.filter((r) => (f.month === 'All' || monthOf(r.date) === f.month) && inRange(r.date, range)), [inDept, f.month, range])
 
   const k = useMemo(() => {
     const days = uniq(rows, (r) => r.date)
@@ -61,6 +64,8 @@ export default function Attendance({ data }) {
     const pStaff = sum(prev, staff)
     return { label: new Date(`${months[i - 1]}-01T00:00:00`).toLocaleString('en-IN', { month: 'short' }), rate: k.rate - present(prev), late: k.lateShare - (pStaff ? sum(prev, 'late') / pStaff : 0) }
   }, [months, f.month, inDept, k.rate, k.lateShare])
+  // Aditya: most common absence reason, for the written takeaways
+  const topReason = useMemo(() => { const r = aggregate(absences, { groupBy: 'reason', metric: null, agg: 'count' })[0]; return r && { name: r.name, share: r.value / absences.length } }, [absences])
   const pts = (d) => (Math.abs(d) < 0.0005 ? `no change vs ${trend.label}` : `${d > 0 ? '▲' : '▼'} ${Math.abs(d * 100).toFixed(1)} pts vs ${trend.label}`)
 
   // Calendar heatmap: one cell per working day, darker = higher presence.
@@ -78,16 +83,19 @@ export default function Attendance({ data }) {
       <div className="pagehead">
         <div>
           <h1>Attendance</h1>
-          <p>{src.name} · {f.month === 'All' ? 'all months' : monthName(f.month)} {src.kind !== 'real' && <span className="badge">{src.kind === 'imported' ? 'Your data' : 'Sample data'}</span>}</p>
+          <p>{src.name} · {range.from || range.to ? `${range.from ?? days[0]} to ${range.to ?? days[days.length - 1]}` /* Aditya: show the date range when one is set */ : f.month === 'All' ? 'all months' : monthName(f.month)} {src.kind !== 'real' && <span className="badge">{src.kind === 'imported' ? 'Your data' : 'Sample data'}</span>}</p>
         </div>
         <div className="filters">
           <Filter label="Month" value={f.month} all="All months" options={months.map((m) => [m, monthName(m)])} onChange={(month) => setF({ ...f, month })} />
           <Filter label="Department" value={f.department} all="All departments" options={uniq(all, (r) => r.department)} onChange={(department) => setF({ ...f, department })} />
+          {/* Aditya: a date range spans months, so picking one switches the month filter to All months */}
+          <DateRange value={range} onChange={(r) => { setRange(r); if (r.from || r.to) setF({ ...f, month: 'All' }) }} min={days[0]} max={days[days.length - 1]} />
         </div>
       </div>
 
+      <Insights items={rows.length ? attendanceInsights({ ...k, trend, topReason }) : []} />
       {/* Aditya: Bento adds drag/resize/hide layout editing and saved views for this tab */}
-      <Bento tab="attendance" datasets={['attendance', 'absences']} pick={pick} onClearPick={() => setPick(null)}>
+      <Bento tab="attendance" datasets={['attendance', 'absences']} pick={pick} onClearPick={() => setPick(null)} pickRows={absences}>
         {/* Aditya: one row tall (was r2) so the hero no longer stretches into empty space */}
         <Tile key="present" title={`Present on ${k.day ?? '–'}`} tone="hero" className="c2" rows={k.status.map((s) => ({ Status: s.name, People: s.value }))}>
           <Rings />

@@ -203,3 +203,27 @@ button, input, select { font: inherit; color: inherit; }
 .chart-controls select { height: 28px; max-width: 100%; padding: 0 8px; border-radius: 99px; border: 1px solid var(--ln); background: var(--sf); color: var(--ink); font-weight: 700; font-size: 12px; cursor: pointer; }
 .tile.dark .chart-controls select, .tile.hero .chart-controls select { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.25); color: inherit; }
 .tile.dark .chart-controls select option, .tile.hero .chart-controls select option { color: #1c1030; }
+/* Aditya: top-bar Settings menu opens leftwards from the right edge; Reset is marked as destructive */
+.settings { position: relative; }
+.settings .pop { left: auto; right: 0; top: 48px; }
+.pop .mi.danger { color: #dc2626; }
+.settings-msg { position: absolute; right: 0; top: 48px; z-index: 21; width: 280px; background: var(--sf); padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); cursor: pointer; }
+/* Aditya: drill-down list of the rows behind a clicked chart mark, shown above the grid */
+.drill { margin-bottom: 18px; }
+.drill .tile-table { max-height: 420px; }
+/* Aditya: profit/loss and growth badges: green up, red down (dark shades keep white text readable) */
+.delta { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; font-weight: 700; font-size: 13px; color: #fff; background: #15803d; }
+.delta.down { background: #dc2626; }
+/* Aditya: written takeaways above each dashboard's tiles */
+.insights { margin: 0 0 18px; padding: 14px 18px 14px 36px; border-radius: 18px; background: var(--sf); box-shadow: var(--shadow); display: grid; gap: 6px; font-size: 14px; line-height: 1.5; }
+.insights li::marker { color: var(--hero); }
+/* Aditya: custom from/to date inputs next to the range picker */
+.date-range { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mu); }
+.date-range input { color-scheme: inherit; }
+/* Aditya: on narrow screens the Settings button wraps to the left, so its menu opens rightwards to stay on screen */
+@media (max-width: 900px) { .settings .pop, .settings-msg { left: 0; right: auto; } }
+/* Aditya: the "More" menu of extra domain dashboards in the top bar */
+.more > summary { cursor: pointer; }
+.more .pop { top: 44px; width: 220px; }
+.more .pop .mi { text-decoration: none; }
+.more .pop .mi[aria-current='page'] { background: var(--hov); color: var(--hero); }

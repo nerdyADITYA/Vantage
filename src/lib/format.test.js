@@ -15,3 +15,18 @@ describe('Indian formatting', () => {
     expect(num(1234567)).toBe('12,34,567')
   })
 })
+
+// Aditya: the international system switched on from the top bar
+describe('international formatting', () => {
+  it('uses million / billion and western grouping, then switches back', async () => {
+    const { setNumberSystem, compact } = await import('./format.js')
+    setNumberSystem('international')
+    try {
+      expect(money(24_700_000)).toBe('₹24.70 M')
+      expect(money(2_470_000_000)).toBe('₹2.47 B')
+      expect(num(1234567)).toBe('1,234,567')
+      expect(compact(2_500_000)).toBe('2.5M')
+    } finally { setNumberSystem('indian') }
+    expect(compact(25_000_000)).toBe('2.5Cr')
+  })
+})

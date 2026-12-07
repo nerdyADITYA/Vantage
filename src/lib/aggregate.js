@@ -20,8 +20,9 @@ export function aggregate(rows, { groupBy, metric, agg = 'sum', sort = 'desc', o
   for (const r of rows) {
     const k = key(r)
     if (k == null || k === '') continue
-    const g = groups.get(k) ?? { n: 0, s: 0 }
     const v = val(r)
+    if (agg === 'avg' && (v == null || v === '')) continue // Aditya: blanks (an open ticket's resolution time, a skipped survey) don't count as zero
+    const g = groups.get(k) ?? { n: 0, s: 0 }
     g.n += 1
     g.s += agg === 'rate' ? (v ? 1 : 0) : Number(v) || 0
     groups.set(k, g)
@@ -47,3 +48,6 @@ export const quarterOf = (iso) => `${iso.slice(0, 4)} Q${Math.floor((Number(iso.
 export const monthOf = (iso) => iso.slice(0, 7)
 // Aditya: week label for chart grouping; weeks start on Monday, worked out in UTC so the date never shifts.
 export const weekOf = (iso) => { const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return `w/c ${d.toISOString().slice(0, 10)}` }
+// Aditya: date-range filter helpers (ISO YYYY-MM-DD strings compare correctly as text; UTC so the day never shifts).
+export const inRange = (iso, { from, to } = {}) => !!iso && (!from || iso.slice(0, 10) >= from) && (!to || iso.slice(0, 10) <= to)
+export const daysBefore = (iso, n) => { const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10) }

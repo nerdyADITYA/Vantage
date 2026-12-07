@@ -1,8 +1,10 @@
 // Added for Aditya: app-wide state — bundled datasets, user imports kept in IndexedDB, and the light/dark theme.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { del, get, set } from 'idb-keyval'
 
 const NAMES = ['sales', 'employees', 'absences', 'attendance']
+// Aditya: the extra domain datasets load on first visit to their dashboard (or when a template needs sample rows)
+export const DOMAIN_NAMES = ['finance', 'inventory', 'marketing', 'support', 'healthcare', 'education']
 
 /** Columns a user file must map onto to replace a built-in dataset. [key, label, type, required] */
 export const SCHEMAS = {
@@ -24,6 +26,36 @@ export const SCHEMAS = {
   absences: { label: 'Absence records', fields: [
     ['reason', 'Reason', 'text', true], ['weekday', 'Weekday', 'text'], ['month', 'Month', 'number'], ['hours', 'Hours', 'number'],
   ] },
+  // Aditya: columns for the extra domain dashboards, so people can load their own finance, stock, campaign, ticket, hospital or student data
+  finance: { label: 'Finance (expenses)', fields: [
+    ['date', 'Month', 'date', true], ['department', 'Department', 'text', true], ['category', 'Category', 'text', true],
+    ['budget', 'Budget', 'number', true], ['actual', 'Actual', 'number', true], ['type', 'Type', 'text'],
+  ] },
+  inventory: { label: 'Inventory (stock)', fields: [
+    ['product', 'Product', 'text', true], ['stock', 'Stock', 'number', true], ['reorderLevel', 'Reorder Level', 'number', true],
+    ['unitCost', 'Unit Cost', 'number', true], ['category', 'Category', 'text'], ['warehouse', 'Warehouse', 'text'], ['sku', 'SKU', 'text'],
+    ['supplier', 'Supplier', 'text'], ['monthlyDemand', 'Monthly Demand', 'number'], ['leadTimeDays', 'Lead Time Days', 'number'], ['lastRestocked', 'Last Restocked', 'date'],
+  ] },
+  marketing: { label: 'Marketing (campaigns)', fields: [
+    ['date', 'Week', 'date', true], ['channel', 'Channel', 'text', true], ['spend', 'Spend', 'number', true], ['revenue', 'Revenue', 'number', true],
+    ['region', 'Region', 'text'], ['campaign', 'Campaign', 'text'], ['impressions', 'Impressions', 'number'], ['clicks', 'Clicks', 'number'],
+    ['leads', 'Leads', 'number'], ['conversions', 'Conversions', 'number'],
+  ] },
+  support: { label: 'Customer support (tickets)', fields: [
+    ['date', 'Created', 'date', true], ['category', 'Category', 'text', true], ['priority', 'Priority', 'text', true],
+    ['id', 'Ticket ID', 'text'], ['channel', 'Channel', 'text'], ['team', 'Team', 'text'], ['state', 'State', 'text'], ['status', 'Status', 'text'],
+    ['firstResponseMins', 'First Response Mins', 'number'], ['resolutionHours', 'Resolution Hours', 'number'], ['slaBreached', 'SLA Breached', 'bool'], ['csat', 'CSAT', 'number'],
+  ] },
+  healthcare: { label: 'Healthcare (admissions)', fields: [
+    ['date', 'Admission Date', 'date', true], ['department', 'Department', 'text', true], ['lengthOfStay', 'Length Of Stay', 'number', true],
+    ['bill', 'Bill', 'number', true], ['id', 'Admission ID', 'text'], ['admissionType', 'Admission Type', 'text'], ['payer', 'Payer', 'text'],
+    ['gender', 'Gender', 'text'], ['ageBand', 'Age Band', 'text'], ['readmitted', 'Readmitted', 'bool'], ['outcome', 'Outcome', 'text'],
+  ] },
+  education: { label: 'Education (results)', fields: [
+    ['date', 'Term Start', 'date', true], ['programme', 'Programme', 'text', true], ['score', 'Score', 'number', true],
+    ['studentId', 'Student ID', 'text'], ['term', 'Term', 'text'], ['year', 'Year', 'text'], ['campus', 'Campus', 'text'], ['gender', 'Gender', 'text'],
+    ['scholarship', 'Scholarship', 'bool'], ['attendance', 'Attendance', 'number'], ['passed', 'Passed', 'bool'], ['feesDue', 'Fees Due', 'number'], ['feesPaid', 'Fees Paid', 'number'],
+  ] },
 }
 
 const DataCtx = createContext(null)
@@ -33,6 +65,8 @@ export function DataProvider({ children }) {
   const [base, setBase] = useState(null)
   const [imports, setImports] = useState({ overrides: {}, custom: null })
   const [error, setError] = useState(null)
+  const [extra, setExtra] = useState({}) // Aditya: domain datasets fetched so far
+  const loading = useRef({})
 
   useEffect(() => {
     const url = (n) => `${import.meta.env.BASE_URL}data/${n}.json`
@@ -64,6 +98,15 @@ export function DataProvider({ children }) {
     await (custom ? set('vantage:custom', custom) : del('vantage:custom')).catch(() => {})
   }, [])
 
+  // Aditya: fetch a domain dataset once; resolves to its sample rows
+  const load = useCallback((name) => {
+    loading.current[name] ??= fetch(`${import.meta.env.BASE_URL}data/${name}.json`)
+      .then((r) => { if (!r.ok) throw new Error(`Could not load ${name} data`); return r.json() })
+      .then((rows) => { setExtra((x) => ({ ...x, [name]: rows })); return rows })
+      .catch((e) => { delete loading.current[name]; throw e })
+    return loading.current[name]
+  }, [])
+
   const restoreSamples = useCallback(async () => {
     setImports({ overrides: {}, custom: null })
     await Promise.all([del('vantage:overrides'), del('vantage:custom')]).catch(() => {})
@@ -73,13 +116,14 @@ export function DataProvider({ children }) {
     if (!base) return null
     const sources = { ...base.sources }
     const data = {}
-    for (const n of NAMES) {
+    // Aditya: core datasets, loaded domain datasets, and any imported replacement (even before its samples load)
+    for (const n of new Set([...NAMES, ...Object.keys(extra), ...Object.keys(imports.overrides)])) {
       const o = imports.overrides[n]
-      data[n] = o ? o.rows : base[n]
+      data[n] = o ? o.rows : base[n] ?? extra[n]
       if (o) sources[n] = { name: o.fileName, kind: 'imported', note: 'Your file. It stays in this browser.' }
     }
-    return { ...data, sources, samples: base, custom: imports.custom, hasImports: !!imports.custom || Object.keys(imports.overrides).length > 0, replaceDataset, setOverrides, setCustom, restoreSamples } // Aditya: setOverrides exposed for saved views
-  }, [base, imports, replaceDataset, setOverrides, setCustom, restoreSamples])
+    return { ...data, sources, samples: { ...base, ...extra }, load, custom: imports.custom, hasImports: !!imports.custom || Object.keys(imports.overrides).length > 0, replaceDataset, setOverrides, setCustom, restoreSamples } // Aditya: setOverrides exposed for saved views; load for domain datasets
+  }, [base, extra, imports, replaceDataset, setOverrides, setCustom, restoreSamples, load])
 
   return <DataCtx.Provider value={{ data: value, error }}>{children}</DataCtx.Provider>
 }

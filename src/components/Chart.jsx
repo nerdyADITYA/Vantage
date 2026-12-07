@@ -1,8 +1,9 @@
 // Added for Aditya: generic Recharts renderer plus ChartTile, the tile whose chart type, metric, grouping,
 // top N, sort, colours, labels and grid the visitor can change (saved per chart in localStorage).
-import { useMemo } from 'react'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, useActiveTooltipLabel, XAxis, YAxis } from 'recharts'
 import { aggregate } from '../lib/aggregate.js'
+import { compact as short, num } from '../lib/format.js' // Aditya: axis units and counts follow the Settings number system
 import { usePersisted } from '../lib/prefs.js'
 import { PALETTES, useTheme } from '../store.jsx'
 import Tile from './Tile.jsx'
@@ -13,8 +14,6 @@ import Tile from './Tile.jsx'
 const TICK = { fill: 'currentColor' }
 const LINE = { stroke: 'currentColor' }
 const TYPES = [['bar', 'Bar'], ['hbar', 'Rows'], ['line', 'Line'], ['area', 'Area'], ['pie', 'Donut']]
-// Aditya: axis ticks in Indian units (Cr = crore, L = lakh, K = thousand) instead of US M/K.
-const short = (v) => { const a = Math.abs(v); return a >= 1e7 ? `${+(v / 1e7).toFixed(1)}Cr` : a >= 1e5 ? `${+(v / 1e5).toFixed(1)}L` : a >= 1e3 ? `${+(v / 1e3).toFixed(0)}K` : `${+v.toFixed(2)}` }
 
 // Aditya: lists every series (a chart can now compare two figures), each in its own format.
 function Tip({ active, payload, label, format, series }) {
@@ -23,8 +22,45 @@ function Tip({ active, payload, label, format, series }) {
   return <div className="tt">{label}{payload.map((p, i) => <span key={p.dataKey} style={{ display: 'block' }}>{series[i].label}: <b>{series[i].format(p.value)}</b></span>)}</div>
 }
 
+const KIND = { bar: 'Bar chart', hbar: 'Bar chart', line: 'Line chart', area: 'Area chart', pie: 'Donut chart' }
+/** Aditya: one-sentence text version of a chart for screen readers (first 8 values, then how many more). */
+export function describe(type, data, format, series) {
+  const val = (d) => (series ? `${format(d.value)} ${series[0].label}, ${series[1].format(d.value2 ?? 0)} ${series[1].label}` : format(d.value))
+  const shown = data.slice(0, 8).map((d) => `${d.name}: ${val(d)}`).join('; ')
+  return `${KIND[type] ?? 'Chart'}, ${data.length} item${data.length === 1 ? '' : 's'}. ${shown}${data.length > 8 ? `; and ${data.length - 8} more` : ''}.`
+}
+
+// Aditya: Recharts moves its tooltip with the arrow keys; this remembers which point that is so Enter can pick it.
+function TrackActive({ into }) { into.current = useActiveTooltipLabel(); return null }
+
+// Aditya: wraps every chart with a screen-reader summary, and lets Enter on a keyboard-focused chart do what a click does.
+export function ChartView(props) {
+  const active = useRef(null)
+  const { type, data, format, series, onPick } = props
+  return (
+    <figure style={{ margin: 0 }} onKeyDown={onPick && ((e) => { if (e.key === 'Enter' && active.current != null) onPick(String(active.current)) })}>
+      <ChartBody {...props} track={<TrackActive into={active} />} />
+      <figcaption className="sr-only">{describe(type, data, format, series && type !== 'pie' ? series : null)}{onPick ? ' Use the arrow keys to move between values and Enter to filter the page by one.' : ''}</figcaption>
+    </figure>
+  )
+}
+
+// Aditya: a chart that grows to fill the spare height of a flex-column tile (the two-row hero cards were left with a
+// big empty gap under a fixed 190 px chart). The chart sits in an absolutely positioned layer, so its own height
+// never feeds back into the tile's size; on one-column phone layouts the box simply stays at `min`.
+export function FillChart({ min = 190, ...props }) {
+  const box = useRef(null)
+  const [h, setH] = useState(min)
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setH(Math.max(min, Math.floor(e.contentRect.height))))
+    ro.observe(box.current)
+    return () => ro.disconnect()
+  }, [min])
+  return <div ref={box} style={{ flex: '1 1 0', minHeight: min, position: 'relative', marginTop: 18 }}><div style={{ position: 'absolute', inset: 0 }}><ChartView {...props} height={h} /></div></div>
+}
+
 // Aditya: `series` ([{ label, format }] x2) draws value and value2 side by side; `onPick(name)` makes marks clickable.
-export function ChartView({ type, data, colors, format, labels = true, grid = true, height = 240, yWidth = 140, domain, refY, series, onPick }) {
+function ChartBody({ type, data, colors, format, labels = true, grid = true, height = 240, yWidth = 140, domain, refY, series, onPick, track }) {
   // Added for Aditya: optional y-domain and dashed target line (used by the attendance rate chart).
   const tip = <Tooltip content={<Tip format={format} series={series} />} cursor={{ fill: 'rgba(127,127,127,.12)' }} />
   const two = !!series && type !== 'pie'
@@ -41,7 +77,7 @@ export function ChartView({ type, data, colors, format, labels = true, grid = tr
       <div>
         <ResponsiveContainer width="100%" height={height}>
           <PieChart>
-            {tip}
+            {tip}{track}
             <Pie data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="88%" paddingAngle={2} stroke="none" isAnimationActive onClick={pick} style={pointer}>
               {data.map((d, i) => <Cell key={d.name} fill={colors[i % colors.length]} />)}
             </Pie>
@@ -59,7 +95,7 @@ export function ChartView({ type, data, colors, format, labels = true, grid = tr
       <ResponsiveContainer width="100%" height={Math.max(height, data.length * (two ? 48 : 34))}>
         <BarChart data={data} layout="vertical" margin={{ right: 56, left: 0 }}>
           {grid && <CartesianGrid horizontal={false} stroke="currentColor" />}
-          <XAxis type="number" hide />
+          <XAxis type="number" hide />{track}
           <YAxis type="category" tick={TICK} dataKey="name" width={yWidth} axisLine={false} tickLine={false} />
           {tip}
           <Bar dataKey="value" fill={colors[0]} radius={[0, 6, 6, 0]} barSize={14} onClick={pick} style={pointer}>
@@ -82,7 +118,7 @@ export function ChartView({ type, data, colors, format, labels = true, grid = tr
       <ResponsiveContainer width="100%" height={height}>
         <C data={data} margin={{ top: 22, right: 16, left: 0 }} onClick={onPick && ((st) => st?.activeLabel != null && onPick(String(st.activeLabel)))} style={pointer}>
           {/* Aditya: when value labels show, inset the end points so their centred labels aren't clipped at the right edge or drawn over the Y axis */}
-          {gridEl}{lbl && data.length <= 8 ? <XAxis tick={TICK} axisLine={LINE} dataKey="name" tickLine={false} interval="preserveStartEnd" minTickGap={8} padding={{ left: 28, right: 28 }} /> : axisX}{axisY}
+          {track}{gridEl}{lbl && data.length <= 8 ? <XAxis tick={TICK} axisLine={LINE} dataKey="name" tickLine={false} interval="preserveStartEnd" minTickGap={8} padding={{ left: 28, right: 28 }} /> : axisX}{axisY}
           <Tooltip content={<Tip format={format} />} />
           {refY != null && <ReferenceLine y={refY} stroke="#9a94a8" strokeDasharray="5 5" />}
           {type === 'line'
@@ -103,7 +139,7 @@ export function ChartView({ type, data, colors, format, labels = true, grid = tr
     <div>
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 22, right: 8, left: 0 }}>
-        {gridEl}{axisX}{axisY}{tip}
+        {gridEl}{axisX}{axisY}{tip}{track}
         <Bar dataKey="value" fill={colors[0]} radius={[8, 8, 2, 2]} maxBarSize={56} onClick={pick} style={pointer}>
           {/* Aditya: labels wider than their bar (narrow phones) switch to the short axis form so neighbours don't overlap */}
           {lbl && <LabelList dataKey="value" content={barLabel(format)} />}
@@ -136,10 +172,10 @@ export default function ChartTile({ id, title, sub, tone, className, rows, dims,
     groupBy: dim.get ?? dim.key, metric: metric.get ?? metric.key, agg,
     order: dim.order, sort: dim.time ? 'name' : c.sort, topN: dim.time ? 0 : c.topN, other: c.type === 'pie',
   }), [rows, dim, metric, agg, c.sort, c.topN, c.type])
-  const format = agg === 'count' ? (v) => Math.round(v).toLocaleString('en-IN') : metric.format // Aditya: Indian digit grouping for counts
+  const format = agg === 'count' ? num : metric.format // Aditya: counts grouped in the chosen number system
   const metric2 = c.type !== 'pie' ? metrics.find((m) => m.key === c.metric2 && m.key !== metric.key) : null
   const agg2 = metric2 ? metric2.agg ?? c.agg : null
-  const format2 = agg2 === 'count' ? (v) => Math.round(v).toLocaleString('en-IN') : metric2?.format
+  const format2 = agg2 === 'count' ? num : metric2?.format
   const data2 = useMemo(() => {
     if (!metric2) return data
     const m = new Map(aggregate(rows, { groupBy: dim.get ?? dim.key, metric: metric2.get ?? metric2.key, agg: agg2, sort: 'none' }).map((d) => [d.name, d.value]))

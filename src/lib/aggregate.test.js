@@ -1,6 +1,6 @@
 // Added for Aditya: guards the aggregation every chart depends on.
 import { describe, expect, it } from 'vitest'
-import { aggregate, quarterOf, sum, distinct, weekOf } from './aggregate.js'
+import { aggregate, daysBefore, distinct, inRange, quarterOf, sum, weekOf } from './aggregate.js'
 
 const rows = [
   { region: 'West', sales: 10, left: true },
@@ -44,5 +44,26 @@ describe('weekOf', () => {
     expect(weekOf('2026-10-05')).toBe('w/c 2026-10-05') // Monday
     expect(weekOf('2026-10-11')).toBe('w/c 2026-10-05') // Sunday
     expect(weekOf('2026-01-01')).toBe('w/c 2025-12-29') // crosses the year
+  })
+})
+
+// Aditya: date range filter used by Sales and Attendance
+describe('date range', () => {
+  it('includes both ends and ignores missing bounds', () => {
+    expect(inRange('2017-03-01', { from: '2017-03-01', to: '2017-03-31' })).toBe(true)
+    expect(inRange('2017-04-01', { from: '2017-03-01', to: '2017-03-31' })).toBe(false)
+    expect(inRange('2017-04-01T10:00', { from: '2017-03-01' })).toBe(true)
+    expect(inRange(null, {})).toBe(false)
+  })
+  it('counts days back across month and year ends', () => {
+    expect(daysBefore('2017-03-01', 1)).toBe('2017-02-28')
+    expect(daysBefore('2017-01-10', 89)).toBe('2016-10-13')
+  })
+})
+
+// Aditya: averages skip blank values instead of counting them as zero
+describe('avg with blanks', () => {
+  it('ignores null and empty values', () => {
+    expect(aggregate([{ g: 'a', v: 4 }, { g: 'a', v: null }, { g: 'a', v: 2 }, { g: 'a', v: '' }], { groupBy: 'g', metric: 'v', agg: 'avg' })).toEqual([{ name: 'a', value: 3 }])
   })
 })
