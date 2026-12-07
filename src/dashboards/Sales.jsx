@@ -73,7 +73,8 @@ export default function Sales({ data }) {
           <div className="huge"><CountUp value={k.total} format={money} /></div>
           {k.yoy != null && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', fontSize: 15 }}>
-              <span style={{ padding: '4px 10px', borderRadius: 99, background: 'rgba(255,255,255,.16)', fontWeight: 700 }}>{k.yoy >= 0 ? '▲' : '▼'} {pct(Math.abs(k.yoy))}</span>
+              {/* Aditya: green badge when revenue grew year over year, red when it fell (dark shades keep white text readable) */}
+              <span style={{ padding: '4px 10px', borderRadius: 99, background: k.yoy >= 0 ? '#15803d' : '#dc2626', color: '#fff', fontWeight: 700 }}>{k.yoy >= 0 ? '▲' : '▼'} {pct(Math.abs(k.yoy))}</span>
               <span style={{ opacity: 0.85 }}>in {k.latest} vs {k.prev}</span>
             </div>
           )}

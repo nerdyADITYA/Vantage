@@ -40,6 +40,7 @@ The built `dist/` folder is plain static files with relative paths, so it can be
 - **Arrange the layout** with **Edit layout** under each tab's filters: drag tiles to reorder them (or use the ← → buttons, which also work on phones and from the keyboard), set each tile to 1, 2 or full width, and hide tiles. Hidden tiles appear as **＋ name** in the tray at the top. **Reset layout** restores the original arrangement.
 - **Save views** with **Save as new view**. A view holds the tab's layout, every chart's settings and, if the tab shows imported data, that data too. Pick it from the view menu to restore it; **Save** updates it and **Delete** removes it. Each tab has its own views. Filters are not saved.
 - **Switch light/dark mode** in the top bar.
+- **Start over** with **Reset** in the top bar: after a confirmation it clears every imported file, saved view, layout, chart setting and client branding from this browser and reloads. The light/dark choice is kept.
 - **Import a spreadsheet** (.xlsx, .xls or .csv, up to 20 MB and 200,000 rows) in the Chart builder, then either:
   - build their own charts from it, or
   - replace a dashboard's data by matching its columns. Download a template from the Templates tile to see the expected columns.
@@ -65,7 +66,7 @@ The app reads four JSON files in `public/data/`, already generated and committed
 
 All amounts are shown in rupees (₹, Indian digit grouping, lakh and crore). Source amounts are in dollars, so the data script scales them: sales and profit ×85 (total revenue ≈ ₹21 Cr) and monthly salaries ×12 (≈ ₹12K–₹2.4 L), keeping them at realistic Indian levels. Change `SALES_TO_INR` / `SALARY_TO_INR` in `scripts/prepare-data.mjs` to adjust.
 
-Synthetic data is generated from fixed seeds, so every rebuild gives the same numbers. The app labels synthetic data as "Sample data" and lists every source in the footer.
+Synthetic data is generated from fixed seeds, so every rebuild gives the same numbers. The app labels synthetic data as "Sample data" and lists every source in a highlighted banner at the top of the page.
 
 To rebuild, put the raw files in `data-raw/` (this folder is git-ignored) and run `npm run data`:
 
